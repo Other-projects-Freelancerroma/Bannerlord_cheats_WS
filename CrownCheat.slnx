@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="CrownCheat/CrownCheat.csproj" Id="d3d6287c-74ae-4a70-b40f-fed1802acd67">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+</Solution>
