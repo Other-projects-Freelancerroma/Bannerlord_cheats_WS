@@ -1,4 +1,10 @@
-﻿using TaleWorlds.Library;
+﻿using Helpers;
+using System;
+using System.Linq;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.CharacterDevelopment;
+using TaleWorlds.Core;
+using TaleWorlds.Library;
 
 namespace CrownCheat
 {
@@ -30,14 +36,12 @@ namespace CrownCheat
 
         [DataSourceProperty] public virtual bool IsHeader => false;
         [DataSourceProperty] public virtual bool IsOption => false;
+        [DataSourceProperty] public virtual bool IsInput => false;
+        [DataSourceProperty] public virtual bool IsSkillAdder => false;
+        [DataSourceProperty] public virtual bool IsPerkResetter => false;
         [DataSourceProperty] public virtual bool IsEnabled => true;
         [DataSourceProperty] public virtual bool IsToggle => false;
-        [DataSourceProperty] public virtual bool IsSlider => false;
-        [DataSourceProperty] public virtual bool IsButtons => false;
-        [DataSourceProperty] public virtual bool IsPicker => false;
-        [DataSourceProperty] public virtual bool IsSearch => false;
 
-        // Базовые методы для подсказок (переопределяются в OptionVM)
         public virtual void ExecuteBeginHint() { }
         public virtual void ExecuteEndHint() { }
     }
@@ -60,39 +64,232 @@ namespace CrownCheat
             _settingKey = settingKey;
         }
 
-        [DataSourceProperty]
-        public string Description
-        {
-            get => _description;
-            set { if (_description != value) { _description = value; OnPropertyChanged(nameof(Description)); } }
-        }
-
-        [DataSourceProperty]
-        public bool IsOn
-        {
-            get => CheatSettings.Get(_settingKey);
-            set
-            {
-                if (CheatSettings.Get(_settingKey) != value)
-                {
-                    CheatSettings.Set(_settingKey, value);
-                    OnPropertyChanged(nameof(IsOn));
-                }
-            }
-        }
-
+        [DataSourceProperty] public string Description { get => _description; set { if (_description != value) { _description = value; OnPropertyChanged(nameof(Description)); } } }
+        [DataSourceProperty] public bool IsOn { get => CheatSettings.Get(_settingKey); set { if (CheatSettings.Get(_settingKey) != value) { CheatSettings.Set(_settingKey, value); OnPropertyChanged(nameof(IsOn)); } } }
         [DataSourceProperty] public override bool IsOption => true;
         [DataSourceProperty] public override bool IsToggle => true;
 
-        // Показ и скрытие подсказки
-        public override void ExecuteBeginHint()
+        public override void ExecuteBeginHint() => InformationManager.ShowTooltip(typeof(string), _description);
+        public override void ExecuteEndHint() => InformationManager.HideTooltip();
+    }
+
+    public class InputVM : ItemVM
+    {
+        private string _inputText = "1";
+        private readonly Action<int> _onAddAction;
+
+        public InputVM(string name, Action<int> onAddAction)
         {
-            InformationManager.ShowTooltip(typeof(string), _description);
+            _name = name;
+            _onAddAction = onAddAction;
         }
 
-        public override void ExecuteEndHint()
+        [DataSourceProperty]
+        public string InputText
         {
-            InformationManager.HideTooltip();
+            get => _inputText;
+            set { if (_inputText != value) { _inputText = value; OnPropertyChanged(nameof(InputText)); } }
+        }
+
+        [DataSourceProperty] public override bool IsInput => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public void ExecuteAdd()
+        {
+            if (int.TryParse(InputText, out int amount) && amount != 0)
+            {
+                _onAddAction?.Invoke(amount);
+                InformationManager.DisplayMessage(new InformationMessage($"Добавлено: {amount}", Colors.Green));
+            }
+        }
+    }
+
+    public class SkillOptionVM : ViewModel
+    {
+        public SkillObject Skill { get; }
+        [DataSourceProperty] public string Name { get; }
+        private readonly Action<SkillOptionVM> _onSelect;
+
+        public SkillOptionVM(SkillObject skill, Action<SkillOptionVM> onSelect)
+        {
+            Skill = skill;
+            Name = skill.Name.ToString();
+            _onSelect = onSelect;
+        }
+
+        public void ExecuteSelect() => _onSelect(this);
+    }
+
+    public class AttributeOptionVM : ViewModel
+    {
+        public CharacterAttribute Attribute { get; }
+        [DataSourceProperty] public string Name { get; }
+        private readonly Action<AttributeOptionVM> _onSelect;
+
+        public AttributeOptionVM(CharacterAttribute attribute, Action<AttributeOptionVM> onSelect)
+        {
+            Attribute = attribute;
+            Name = attribute.Name.ToString();
+            _onSelect = onSelect;
+        }
+
+        public void ExecuteSelect() => _onSelect(this);
+    }
+
+    public class SkillAdderVM : ItemVM
+    {
+        private string _inputText = "1000";
+        private string _selectedSkillName = "Выберите навык";
+        private bool _isDropdownOpen;
+        private SkillObject _selectedSkill;
+
+        [DataSourceProperty] public string InputText { get => _inputText; set { if (_inputText != value) { _inputText = value; OnPropertyChanged(nameof(InputText)); } } }
+        [DataSourceProperty] public string SelectedSkillName { get => _selectedSkillName; set { if (_selectedSkillName != value) { _selectedSkillName = value; OnPropertyChanged(nameof(SelectedSkillName)); } } }
+        [DataSourceProperty] public bool IsDropdownOpen { get => _isDropdownOpen; set { if (_isDropdownOpen != value) { _isDropdownOpen = value; OnPropertyChanged(nameof(IsDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<SkillOptionVM> SkillOptions { get; set; }
+
+        public SkillAdderVM()
+        {
+            SkillOptions = new MBBindingList<SkillOptionVM>();
+
+            string[] skillIds = {
+                "OneHanded", "TwoHanded", "Polearm", "Bow", "Crossbow", "Throwing",
+                "Riding", "Athletics", "Crafting", "Scouting", "Tactics", "Roguery",
+                "Charm", "Leadership", "Trade", "Steward", "Medicine", "Engineering",
+                "Mariner", "Boatswain", "Shipmaster"
+            };
+
+            foreach (var id in skillIds)
+            {
+                var skill = Game.Current.ObjectManager.GetObject<SkillObject>(id);
+                if (skill != null)
+                {
+                    SkillOptions.Add(new SkillOptionVM(skill, OnSelectSkill));
+                }
+            }
+
+            var defaultSkill = SkillOptions.FirstOrDefault(s => s.Skill.StringId == "Crafting") ?? SkillOptions.FirstOrDefault();
+            if (defaultSkill != null)
+            {
+                _selectedSkill = defaultSkill.Skill;
+                _selectedSkillName = defaultSkill.Name;
+            }
+        }
+
+        private void OnSelectSkill(SkillOptionVM opt)
+        {
+            _selectedSkill = opt.Skill;
+            SelectedSkillName = opt.Name;
+            IsDropdownOpen = false;
+            OnPropertyChanged(nameof(SelectedSkillName));
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        [DataSourceProperty] public override bool IsSkillAdder => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public void ExecuteToggleDropdown()
+        {
+            IsDropdownOpen = !IsDropdownOpen;
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void ExecuteAddXp()
+        {
+            if (int.TryParse(InputText, out int xpAmount) && xpAmount != 0 && _selectedSkill != null)
+            {
+                Hero.MainHero.HeroDeveloper.AddSkillXp(_selectedSkill, (float)xpAmount, false, false);
+                InformationManager.DisplayMessage(new InformationMessage($"Добавлено {xpAmount} опыта в {SelectedSkillName}", Colors.Green));
+            }
+        }
+
+        public void ExecuteLearnPairedPerks()
+        {
+            if (Hero.MainHero == null) return;
+            int num = 0;
+            foreach (PerkObject perkObject in PerkObject.All)
+            {
+                PerkObject alternativePerk = perkObject.AlternativePerk;
+                if (alternativePerk != null && Hero.MainHero.GetPerkValue(perkObject) && !Hero.MainHero.GetPerkValue(alternativePerk))
+                {
+                    Hero.MainHero.HeroDeveloper.AddPerk(alternativePerk);
+                    num++;
+                }
+            }
+
+            if (num > 0)
+            {
+                InformationManager.DisplayMessage(new InformationMessage($"Добавлено вторых умений: {num}", Colors.Green));
+            }
+            else
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Нет доступных парных умений. Сначала выберите первые умения.", Colors.Yellow));
+            }
+        }
+    }
+
+    public class AttributePerkResetterVM : ItemVM
+    {
+        private string _selectedAttributeName = "Выберите характеристику";
+        private bool _isDropdownOpen;
+        private CharacterAttribute _selectedAttribute;
+
+        [DataSourceProperty] public string SelectedAttributeName { get => _selectedAttributeName; set { if (_selectedAttributeName != value) { _selectedAttributeName = value; OnPropertyChanged(nameof(SelectedAttributeName)); } } }
+        [DataSourceProperty] public bool IsDropdownOpen { get => _isDropdownOpen; set { if (_isDropdownOpen != value) { _isDropdownOpen = value; OnPropertyChanged(nameof(IsDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<AttributeOptionVM> AttributeOptions { get; set; }
+
+        public AttributePerkResetterVM()
+        {
+            AttributeOptions = new MBBindingList<AttributeOptionVM>();
+
+            var allAttributes = Game.Current.ObjectManager.GetObjectTypeList<CharacterAttribute>();
+            foreach (var attribute in allAttributes)
+            {
+                AttributeOptions.Add(new AttributeOptionVM(attribute, OnSelectAttribute));
+            }
+
+            var defaultAttr = AttributeOptions.FirstOrDefault();
+            if (defaultAttr != null)
+            {
+                _selectedAttribute = defaultAttr.Attribute;
+                _selectedAttributeName = defaultAttr.Name;
+            }
+        }
+
+        private void OnSelectAttribute(AttributeOptionVM opt)
+        {
+            _selectedAttribute = opt.Attribute;
+            SelectedAttributeName = opt.Name;
+            IsDropdownOpen = false;
+            OnPropertyChanged(nameof(SelectedAttributeName));
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        [DataSourceProperty] public override bool IsPerkResetter => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public void ExecuteToggleDropdown()
+        {
+            IsDropdownOpen = !IsDropdownOpen;
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void ExecuteResetPerks()
+        {
+            if (_selectedAttribute == null || Hero.MainHero == null) return;
+
+            foreach (var skill in Game.Current.ObjectManager.GetObjectTypeList<SkillObject>())
+            {
+                if (skill.Attributes.Contains(_selectedAttribute))
+                {
+                    PerkHelper.ClearPerksForSkill(Hero.MainHero, skill);
+                }
+            }
+
+            // ИЗМЕНЕНО: Убрано упоминание количества навыков из уведомления
+            InformationManager.DisplayMessage(new InformationMessage($"Сброшены умения для характеристик: {SelectedAttributeName}", Colors.Green));
         }
     }
 
@@ -110,8 +307,7 @@ namespace CrownCheat
             string[] tabNames = { "Персонаж", "Отряд", "Флот", "Клан", "Королевство", "Поселение", "Мир", "Битва", "Настройки" };
             foreach (var name in tabNames) _tabs.Add(new TabVM(name, this));
 
-            // Выбираем вкладку "Битва" (индекс 7) по умолчанию
-            SelectTab(_tabs[7]);
+            SelectTab(_tabs[0]);
         }
 
         [DataSourceProperty] public MBBindingList<TabVM> Tabs { get => _tabs; set { if (_tabs != value) { _tabs = value; OnPropertyChanged(nameof(Tabs)); } } }
@@ -128,7 +324,24 @@ namespace CrownCheat
 
             _items.Clear();
 
-            if (tab.Name == "Битва")
+            if (tab.Name == "Персонаж")
+            {
+                _items.Add(new HeaderVM("Развитие персонажа"));
+
+                _items.Add(new InputVM("Очки характеристик", (val) =>
+                {
+                    if (Hero.MainHero != null) Hero.MainHero.HeroDeveloper.UnspentAttributePoints += val;
+                }));
+
+                _items.Add(new InputVM("Очки внимания", (val) =>
+                {
+                    if (Hero.MainHero != null) Hero.MainHero.HeroDeveloper.UnspentFocusPoints += val;
+                }));
+
+                _items.Add(new SkillAdderVM());
+                _items.Add(new AttributePerkResetterVM());
+            }
+            else if (tab.Name == "Битва")
             {
                 _items.Add(new HeaderVM("Персонаж"));
                 _items.Add(new OptionVM("Бессмертие ГГ", "Полная неуязвимость главного героя в бою. Стрелы пролетают сквозь, щит не ломается.", "Player_Invulnerable"));
@@ -145,14 +358,14 @@ namespace CrownCheat
                 _items.Add(new OptionVM("Ваншот отряда", "Бойцы вашего отряда убивают врагов с одного удара.", "Party_OneHitKill"));
                 _items.Add(new OptionVM("Только оглушение", "Ваши бойцы не погибают в бою, а только теряют сознание.", "Party_NoDeath"));
                 _items.Add(new OptionVM("Бесконечные боеприпасы", "Стрелы вашего отряда не заканчиваются.", "Party_InfiniteAmmo"));
-                _items.Add(new OptionVM("Автопобеда", "Вы всегда побеждаете в автобитвах.", "Party_AutoResolveWin"));
-                _items.Add(new OptionVM("Снаряды кораблей", "Артиллерия ваших кораблей стреляет бесконечно.", "Party_InfiniteShipAmmo"));
+                _items.Add(new OptionVM("Снаряды орудий и кораблей", "Артиллерия ваших кораблей и осадные орудия стреляют бесконечно.", "Party_InfiniteShipAmmo"));
             }
             else if (tab.Name == "Отряд")
             {
                 _items.Add(new OptionVM("Без расхода еды", "Ваш отряд не потребляет еду.", "Party_NoFoodConsumption"));
                 _items.Add(new OptionVM("Враги игнорируют", "Вражеские отряды не нападают на вас на карте.", "Party_EnemiesIgnore"));
                 _items.Add(new OptionVM("Мгновенные осадные орудия", "Осадные орудия строятся моментально.", "Party_InstantSiegeEngines"));
+                _items.Add(new OptionVM("Без потерь при побеге", "Вы не теряете людей при отступлении от врага, прорыве из осады или побеге.", "Party_NoEscapeLosses"));
             }
             else if (tab.Name == "Клан")
             {

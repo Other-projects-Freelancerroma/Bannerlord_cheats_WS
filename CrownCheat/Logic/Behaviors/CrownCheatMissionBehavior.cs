@@ -26,7 +26,13 @@ namespace CrownCheat
         private static MethodInfo _getAlarmedGroup;
         private static MethodInfo _resetAlarmFactor;
 
-        // Хелпер для проверки принадлежности к отряду
+        // Таймеры для оптимизации
+        private float _armyGearTimer = 0f;
+        private float _siegeAmmoTimer = 0f;
+
+        // Словарь для запоминания изначального количества патронов у орудий
+        private readonly Dictionary<RangedSiegeWeapon, int> _siegeAmmo = new Dictionary<RangedSiegeWeapon, int>();
+
         private bool IsPlayerPartyMember(Agent agent)
         {
             if (agent == null) return false;
@@ -86,11 +92,8 @@ namespace CrownCheat
                 {
                     if (agent != null && agent.IsActive() && IsPlayerPartyMember(agent))
                     {
-                        // Лечим
-                        if (agent.Health < agent.HealthLimit)
-                            agent.Health = agent.HealthLimit;
+                        if (agent.Health < agent.HealthLimit) agent.Health = agent.HealthLimit;
 
-                        // Восстанавливаем щиты у бойцов (если есть)
                         if (agent.IsHuman && agent.Equipment != null)
                         {
                             for (EquipmentIndex i = EquipmentIndex.Weapon0; i <= EquipmentIndex.ExtraWeaponSlot; i++)
@@ -101,7 +104,6 @@ namespace CrownCheat
                             }
                         }
 
-                        // Ставим неуязвимость
                         if (agent.CurrentMortalityState != Agent.MortalityState.Invulnerable)
                             agent.SetMortalityState(Agent.MortalityState.Invulnerable);
                     }
@@ -109,7 +111,6 @@ namespace CrownCheat
             }
             else
             {
-                // Возвращаем смертность, если чит выключен
                 foreach (Agent agent in base.Mission.Agents)
                 {
                     if (agent != null && agent.IsActive() && IsPlayerPartyMember(agent))
@@ -120,10 +121,32 @@ namespace CrownCheat
                 }
             }
 
-            // --- ПАТРОНЫ ---
+            // --- ПАТРОНЫ ГГ ---
             if (CheatSettings.Get("Player_InfiniteAmmo"))
             {
                 RefillAmmo(mainAgent);
+            }
+
+            // --- ПАТРОНЫ ОТРЯДА ---
+            _armyGearTimer += dt;
+            if (CheatSettings.Get("Party_InfiniteAmmo") && _armyGearTimer > 0.5f)
+            {
+                _armyGearTimer = 0f;
+                foreach (Agent agent in base.Mission.Agents)
+                {
+                    if (agent != null && agent != mainAgent && agent.IsActive() && agent.IsHuman && IsPlayerPartyMember(agent))
+                    {
+                        RefillAmmo(agent);
+                    }
+                }
+            }
+
+            // --- ПАТРОНЫ ОСАДНЫХ ОРУДИЙ И КОРАБЛЕЙ ---
+            _siegeAmmoTimer += dt;
+            if (CheatSettings.Get("Party_InfiniteShipAmmo") && _siegeAmmoTimer > 0.5f)
+            {
+                _siegeAmmoTimer = 0f;
+                RefillSiegeAmmo();
             }
 
             // --- СТЕЛС ---
@@ -141,8 +164,50 @@ namespace CrownCheat
             }
         }
 
-        // ... (Методы CalmGuards, AlarmGroupOf, FindAlarmCode, OnAgentRemoved, RefillAmmo остаются без изменений из предыдущего кода) ...
+        private void RefillAmmo(Agent agent)
+        {
+            if (agent == null || agent.Equipment == null) return;
 
+            for (EquipmentIndex equipmentIndex = EquipmentIndex.WeaponItemBeginSlot; equipmentIndex < EquipmentIndex.NumAllWeaponSlots; equipmentIndex++)
+            {
+                MissionWeapon missionWeapon = agent.Equipment[equipmentIndex];
+                if (!missionWeapon.IsEmpty && missionWeapon.IsAnyConsumable() && missionWeapon.Amount < missionWeapon.ModifiedMaxAmount)
+                {
+                    agent.SetWeaponAmountInSlot(equipmentIndex, missionWeapon.ModifiedMaxAmount, false);
+                }
+            }
+        }
+
+        // Логика Kandro78 для осадных орудий и кораблей
+        private void RefillSiegeAmmo()
+        {
+            foreach (MissionObject missionObject in base.Mission.ActiveMissionObjects)
+            {
+                RangedSiegeWeapon rangedSiegeWeapon = missionObject as RangedSiegeWeapon;
+                if (rangedSiegeWeapon != null)
+                {
+                    int ammoCount = rangedSiegeWeapon.AmmoCount;
+                    int maxAmmo;
+
+                    // Если орудия нет в словаре - запоминаем его стартовое количество патронов
+                    if (!_siegeAmmo.TryGetValue(rangedSiegeWeapon, out maxAmmo))
+                    {
+                        maxAmmo = rangedSiegeWeapon.StartingAmmoCount;
+                        _siegeAmmo[rangedSiegeWeapon] = maxAmmo;
+                    }
+
+                    Agent pilotAgent = rangedSiegeWeapon.PilotAgent;
+                    // Восстанавливаем патроны, только если орудием управляет наш союзник
+                    // Проверка ammoCount > 0 нужна, чтобы орудие успевало завершить анимацию перезарядки, когда патроны кончились
+                    if (ammoCount > 0 && ammoCount < maxAmmo && pilotAgent != null && pilotAgent.Team != null && pilotAgent.Team.IsPlayerAlly)
+                    {
+                        rangedSiegeWeapon.SetAmmo(maxAmmo);
+                    }
+                }
+            }
+        }
+
+        // ... (Методы CalmGuards, AlarmGroupOf, FindAlarmCode, OnAgentRemoved остаются без изменений) ...
         private void CalmGuards(float dt)
         {
             if (!FindAlarmCode()) return;
@@ -217,20 +282,6 @@ namespace CrownCheat
                 if (!value.IsEmpty && !value.IsQuestItem && !value.Item.NotMerchandise && !value.Item.IsBannerItem)
                 {
                     KeptGear.Add(new KeyValuePair<MapEvent, EquipmentElement>(mapEvent, value));
-                }
-            }
-        }
-
-        private void RefillAmmo(Agent agent)
-        {
-            if (agent.Equipment == null) return;
-            for (int i = 0; i < 5; i++)
-            {
-                EquipmentIndex equipmentIndex = (EquipmentIndex)i;
-                MissionWeapon missionWeapon = agent.Equipment[equipmentIndex];
-                if (!missionWeapon.IsEmpty && missionWeapon.IsAnyConsumable() && missionWeapon.Amount < missionWeapon.ModifiedMaxAmount)
-                {
-                    agent.SetWeaponAmountInSlot(equipmentIndex, missionWeapon.ModifiedMaxAmount, false);
                 }
             }
         }

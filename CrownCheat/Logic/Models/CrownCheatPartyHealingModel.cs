@@ -1,23 +1,28 @@
 ﻿using TaleWorlds.CampaignSystem;
-using TaleWorlds.CampaignSystem.GameComponents; // Правильное пространство имен
+using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 
 namespace CrownCheat
 {
-    // Наследуемся от DefaultPartyHealingModel, который является GameModel
     public class CrownCheatPartyHealingModel : DefaultPartyHealingModel
     {
         public override float GetSurvivalChance(PartyBase party, CharacterObject agentCharacter, DamageTypes damageType, bool canDamageKillEvenIfBlunt, PartyBase enemyParty = null)
         {
-            // Если чит "Только оглушение" включен и это отряд игрока
             if (CheatSettings.Get("Party_NoDeath") && party == PartyBase.MainParty)
-            {
-                return 1f; // 100% шанс выживания (становится раненым, а не убитым)
-            }
+                return 1f;
 
-            // Во всех остальных случаях — стандартное поведение игры
             return base.GetSurvivalChance(party, agentCharacter, damageType, canDamageKillEvenIfBlunt, enemyParty);
+        }
+
+        // НОВОЕ: Шанс выживания при попадании снаряда осадного орудия
+        public override float GetSiegeBombardmentHitSurgeryChance(PartyBase party)
+        {
+            // Если чит включен и это наш отряд — 100% шанс, что боец будет ранен, а не убит
+            if (CheatSettings.Get("Party_NoDeath") && party == PartyBase.MainParty)
+                return 1f;
+
+            return base.GetSiegeBombardmentHitSurgeryChance(party);
         }
     }
 }

@@ -9,9 +9,42 @@ namespace CrownCheat
 {
     public class CrownCheatBehavior : CampaignBehaviorBase
     {
+        // Запоминаем, было ли включено игнорирование в прошлом кадре, чтобы не вызывать метод зря
+        private bool _wasEnemiesIgnored = false;
+
         public override void RegisterEvents()
         {
             CampaignEvents.OnCollectLootsItemsEvent.AddNonSerializedListener(this, OnCollectLootItems);
+            // Добавляем слушатель тиков на карте
+            CampaignEvents.TickEvent.AddNonSerializedListener(this, OnTick);
+        }
+
+        private void OnTick(float dt)
+        {
+            // Проверяем, изменилось ли состояние галочки "Враги игнорируют"
+            bool shouldIgnore = CheatSettings.Get("Party_EnemiesIgnore");
+
+            if (shouldIgnore != _wasEnemiesIgnored)
+            {
+                _wasEnemiesIgnored = shouldIgnore;
+
+                if (MobileParty.MainParty != null)
+                {
+                    if (shouldIgnore)
+                    {
+                        // Включаем чит: враги игнорируют нас ВЕЧНО
+                        // (В API Bannerlord CampaignTime.Never означает бесконечность)
+                        MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.Never);
+                        InformationManager.DisplayMessage(new InformationMessage("Враги больше не обращают на вас внимания!", Colors.Green));
+                    }
+                    else
+                    {
+                        // Выключаем чит: сбрасываем таймер на текущее время, враги снова видят нас
+                        MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.Now);
+                        InformationManager.DisplayMessage(new InformationMessage("Враги снова видят ваш отряд.", Colors.Red));
+                    }
+                }
+            }
         }
 
         private void OnCollectLootItems(PartyBase winnerParty, ItemRoster gainedLoots)

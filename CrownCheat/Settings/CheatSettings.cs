@@ -27,11 +27,11 @@ namespace CrownCheat
                     "Party_OneHitKill=false\n" +
                     "Party_NoDeath=false\n" +
                     "Party_InfiniteAmmo=false\n" +
-                    "Party_AutoResolveWin=false\n" +
                     "Party_InfiniteShipAmmo=false\n" +
                     "Party_NoFoodConsumption=false\n" +
                     "Party_EnemiesIgnore=false\n" +
                     "Party_InstantSiegeEngines=false\n" +
+                    "Party_NoEscapeLosses=false\n" + // НОВАЯ НАСТРОЙКА
                     "Clan_CaravansSafe=false\n" +
                     "Clan_VillagesSafe=false\n"
                 );
@@ -66,7 +66,6 @@ namespace CrownCheat
 
         public static void Set(string key, bool value)
         {
-            // Автоматически добавляем ключ, если его нет в словаре
             BoolSettings[key] = value;
             SaveSettings();
         }

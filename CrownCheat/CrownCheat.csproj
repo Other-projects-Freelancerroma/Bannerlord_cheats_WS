@@ -78,6 +78,10 @@
       <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.DotNet.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="TaleWorlds.Engine">
+      <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.Engine.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="TaleWorlds.Engine.GauntletUI">
       <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.Engine.GauntletUI.dll</HintPath>
       <Private>False</Private>
@@ -119,7 +123,10 @@
     <Compile Include="Logic\Behaviors\CrownCheatBehavior.cs" />
     <Compile Include="Logic\Behaviors\CrownCheatMissionBehavior.cs" />
     <Compile Include="Logic\Models\CrownCheatAgentApplyDamageModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatFoodConsumptionModel.cs" />
     <Compile Include="Logic\Models\CrownCheatPartyHealingModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatSiegeEventModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatTroopSacrificeModel.cs" />
     <Compile Include="Settings\CheatSettings.cs" />
     <Compile Include="MySubModule.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

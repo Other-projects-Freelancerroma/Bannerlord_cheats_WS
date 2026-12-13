@@ -28,6 +28,12 @@ namespace CrownCheat
                 // Регистрируем модель выживания (Только оглушение)
                 campaignStarter.AddModel(new CrownCheatPartyHealingModel());
 
+                campaignStarter.AddModel(new CrownCheatFoodConsumptionModel());
+
+                campaignStarter.AddModel(new CrownCheatSiegeEventModel());
+
+                campaignStarter.AddModel(new CrownCheatTroopSacrificeModel());
+
                 campaignStarter.AddBehavior(new CrownCheatBehavior());
                 InformationManager.DisplayMessage(new InformationMessage("Crown Cheat: Нажмите F11 для открытия меню.", Colors.Green));
             }
