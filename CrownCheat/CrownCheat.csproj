@@ -126,6 +126,7 @@
     <Compile Include="Logic\Models\CrownCheatFoodConsumptionModel.cs" />
     <Compile Include="Logic\Models\CrownCheatPartyHealingModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSiegeEventModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatSmithingModel.cs" />
     <Compile Include="Logic\Models\CrownCheatTroopSacrificeModel.cs" />
     <Compile Include="Settings\CheatSettings.cs" />
     <Compile Include="MySubModule.cs" />

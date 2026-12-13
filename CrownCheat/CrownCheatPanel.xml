@@ -61,7 +61,7 @@
 																					Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint">
 																			<Children>
 																				<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="400" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="@Name" DoNotAcceptEvents="true" />
-																				<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" MarginLeft="450" VerticalAlignment="Center" Brush="SPOptions.Checkbox.Empty.Button" ButtonType="Toggle" IsSelected="@IsOn" ToggleIndicator="ToggleIndicator" UpdateChildrenStates="true">
+																				<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" MarginLeft="640" VerticalAlignment="Center" Brush="SPOptions.Checkbox.Empty.Button" ButtonType="Toggle" IsSelected="@IsOn" ToggleIndicator="ToggleIndicator" UpdateChildrenStates="true">
 																					<Children>
 																						<ImageWidget Id="ToggleIndicator" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.Checkbox.Full.Button" />
 																					</Children>
@@ -86,6 +86,66 @@
 																							  Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteAdd" UpdateChildrenStates="true">
 																					<Children>
 																						<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Добавить" />
+																					</Children>
+																				</ButtonWidget>
+																			</Children>
+																		</Widget>
+
+																		<!-- БЛОК: Управление возрастом (2 строки) -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsAgeManager">
+																			<Children>
+																				<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																					<Children>
+																						<!-- Строка 1: Возраст и ввод -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="100" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Возраст" DoNotAcceptEvents="true" />
+																								
+																								<!-- Текст текущего возраста -->
+																								<TextWidget WidthSizePolicy="CoverChildren" HorizontalAlignment="Left" PositionXOffset="110" VerticalAlignment="Center" Brush="SPOptions.Slider.Value.Text" Brush.FontSize="20" Text="@CurrentAgeText" />
+																								
+																								<!-- Поле ввода -->
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="130" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="450" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#1A120AFF">
+																									<Children>
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+																										<EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10" VerticalAlignment="Center" Brush="SPOptions.EditBox.Text" Text="@TargetAgeText" MaxLength="3" IntOnly="true" Brush.TextHorizontalAlignment="Center" />
+																									</Children>
+																								</Widget>
+
+																								<!-- Кнопка Применить -->
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteApplyAge" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Применить" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 2: Без старения -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="250" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Без старения" DoNotAcceptEvents="true" />
+																								
+																								<!-- Галочка по центру кнопки (590 + 50 = 640) -->
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="640" VerticalAlignment="Center" Brush="SPOptions.Checkbox.Empty.Button" ButtonType="Toggle" IsSelected="@IsNoAging" ToggleIndicator="ToggleIndicator" UpdateChildrenStates="true">
+																									<Children>
+																										<ImageWidget Id="ToggleIndicator" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.Checkbox.Full.Button" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+																					</Children>
+																				</ListPanel>
+																			</Children>
+																		</Widget>
+
+																		<!-- БЛОК: Кнопка действия (Открыть все детали) -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" IsVisible="@IsActionButton">
+																			<Children>
+																				<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="400" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="@Name" DoNotAcceptEvents="true" />
+																				<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteAction" UpdateChildrenStates="true">
+																					<Children>
+																						<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Применить" />
 																					</Children>
 																				</ButtonWidget>
 																			</Children>
@@ -199,7 +259,8 @@
 																									</Children>
 																								</ButtonWidget>
 
-																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="450" VerticalAlignment="Center" 
+																								<!-- ИСПРАВЛЕНО: PositionXOffset="590" -->
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" 
 																											  Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteResetPerks" UpdateChildrenStates="true">
 																									<Children>
 																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Сбросить" />
@@ -208,7 +269,7 @@
 																							</Children>
 																						</Widget>
 
-																						<!-- Строка 2: ВЫПАДАЮЩИЙ СПИСОК ХАРАКТЕРИСТИК (сдвигает элементы ниже, если они есть) -->
+																						<!-- Строка 2: ВЫПАДАЮЩИЙ СПИСОК ХАРАКТЕРИСТИК (сдвигает элементы ниже) -->
 																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsDropdownOpen">
 																							<Children>
 																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="220" SuggestedHeight="300" MarginLeft="220" MarginTop="5">

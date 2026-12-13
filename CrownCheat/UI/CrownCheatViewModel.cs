@@ -1,8 +1,11 @@
 ﻿using Helpers;
 using System;
 using System.Linq;
+using System.Reflection;
+using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
+using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 
@@ -39,6 +42,8 @@ namespace CrownCheat
         [DataSourceProperty] public virtual bool IsInput => false;
         [DataSourceProperty] public virtual bool IsSkillAdder => false;
         [DataSourceProperty] public virtual bool IsPerkResetter => false;
+        [DataSourceProperty] public virtual bool IsAgeManager => false;
+        [DataSourceProperty] public virtual bool IsActionButton => false; // <-- ДОБАВЛЕНО
         [DataSourceProperty] public virtual bool IsEnabled => true;
         [DataSourceProperty] public virtual bool IsToggle => false;
 
@@ -102,6 +107,82 @@ namespace CrownCheat
                 InformationManager.DisplayMessage(new InformationMessage($"Добавлено: {amount}", Colors.Green));
             }
         }
+    }
+
+    public class AgeManagerVM : ItemVM
+    {
+        private string _targetAgeText;
+        private string _currentAgeText;
+
+        [DataSourceProperty]
+        public string TargetAgeText { get => _targetAgeText; set { if (_targetAgeText != value) { _targetAgeText = value; OnPropertyChanged(nameof(TargetAgeText)); } } }
+
+        [DataSourceProperty]
+        public string CurrentAgeText { get => _currentAgeText; set { if (_currentAgeText != value) { _currentAgeText = value; OnPropertyChanged(nameof(CurrentAgeText)); } } }
+
+        [DataSourceProperty]
+        public bool IsNoAging
+        {
+            get => CheatSettings.Get("Player_NoAging");
+            set
+            {
+                if (CheatSettings.Get("Player_NoAging") != value)
+                {
+                    CheatSettings.Set("Player_NoAging", value);
+                    OnPropertyChanged(nameof(IsNoAging));
+                }
+            }
+        }
+
+        public AgeManagerVM()
+        {
+            int savedAge = CheatSettings.GetInt("Player_TargetAge", 20);
+            _targetAgeText = savedAge.ToString();
+            UpdateCurrentAge();
+        }
+
+        [DataSourceProperty] public override bool IsAgeManager => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public void UpdateCurrentAge()
+        {
+            if (Hero.MainHero != null)
+            {
+                CurrentAgeText = $"(Текущий: {(int)Hero.MainHero.Age})";
+            }
+        }
+
+        public void ExecuteApplyAge()
+        {
+            if (int.TryParse(TargetAgeText, out int age) && Hero.MainHero != null)
+            {
+                age = Math.Max(1, Math.Min(120, age));
+                TargetAgeText = age.ToString();
+                CheatSettings.SetInt("Player_TargetAge", age);
+
+                Hero.MainHero.SetBirthDay(CampaignTime.Now - CampaignTime.Years(age));
+
+                UpdateCurrentAge();
+                InformationManager.DisplayMessage(new InformationMessage($"Возраст установлен: {age} лет", Colors.Green));
+            }
+        }
+    }
+
+    // НОВЫЙ КЛАСС: Кнопка действия
+    public class ActionButtonVM : ItemVM
+    {
+        private readonly Action _onAction;
+
+        public ActionButtonVM(string name, Action onAction)
+        {
+            _name = name;
+            _onAction = onAction;
+        }
+
+        [DataSourceProperty] public override bool IsActionButton => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public void ExecuteAction() => _onAction?.Invoke();
     }
 
     public class SkillOptionVM : ViewModel
@@ -288,7 +369,6 @@ namespace CrownCheat
                 }
             }
 
-            // ИЗМЕНЕНО: Убрано упоминание количества навыков из уведомления
             InformationManager.DisplayMessage(new InformationMessage($"Сброшены умения для характеристик: {SelectedAttributeName}", Colors.Green));
         }
     }
@@ -328,6 +408,8 @@ namespace CrownCheat
             {
                 _items.Add(new HeaderVM("Развитие персонажа"));
 
+                _items.Add(new AgeManagerVM());
+
                 _items.Add(new InputVM("Очки характеристик", (val) =>
                 {
                     if (Hero.MainHero != null) Hero.MainHero.HeroDeveloper.UnspentAttributePoints += val;
@@ -340,6 +422,44 @@ namespace CrownCheat
 
                 _items.Add(new SkillAdderVM());
                 _items.Add(new AttributePerkResetterVM());
+
+                // НОВАЯ СЕКЦИЯ: КУЗНЕЧНОЕ ДЕЛО
+                _items.Add(new HeaderVM("Кузнечное дело"));
+                _items.Add(new OptionVM("Бесконечная выносливость", "Ваша выносливость в кузнице не заканчивается.", "Smithing_InfiniteStamina"));
+                _items.Add(new OptionVM("Крафт без материалов", "Создание и ковка оружия не требуют ресурсов.", "Smithing_NoMaterialCost"));
+
+                _items.Add(new ActionButtonVM("Открыть все детали", () =>
+                {
+                    var craftingBehavior = Campaign.Current.GetCampaignBehavior<ICraftingCampaignBehavior>();
+                    if (craftingBehavior == null) return;
+
+                    var type = typeof(CraftingCampaignBehavior);
+                    var dictField = type.GetField("_openedPartsDictionary", BindingFlags.Instance | BindingFlags.NonPublic);
+                    var dictXpField = type.GetField("_openNewPartXpDictionary", BindingFlags.Instance | BindingFlags.NonPublic);
+                    var openPartMethod = type.GetMethod("OpenPart", BindingFlags.Instance | BindingFlags.NonPublic);
+
+                    if (dictField == null || openPartMethod == null) return;
+
+                    var dict = (Dictionary<CraftingTemplate, List<CraftingPiece>>)dictField.GetValue(craftingBehavior);
+                    var dictXp = (Dictionary<CraftingTemplate, float>)dictXpField.GetValue(craftingBehavior);
+
+                    int count = 0;
+                    foreach (var template in CraftingTemplate.All)
+                    {
+                        if (!dict.ContainsKey(template)) dict.Add(template, new List<CraftingPiece>());
+                        if (!dictXp.ContainsKey(template)) dictXp.Add(template, 0f);
+
+                        foreach (var piece in template.Pieces)
+                        {
+                            if (!craftingBehavior.IsOpened(piece, template))
+                            {
+                                openPartMethod.Invoke(craftingBehavior, new object[] { piece, template, false });
+                                count++;
+                            }
+                        }
+                    }
+                    InformationManager.DisplayMessage(new InformationMessage($"Открыто деталей: {count}", Colors.Green));
+                }));
             }
             else if (tab.Name == "Битва")
             {

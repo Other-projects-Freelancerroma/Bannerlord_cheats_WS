@@ -32,6 +32,8 @@ namespace CrownCheat
 
                 campaignStarter.AddModel(new CrownCheatSiegeEventModel());
 
+                campaignStarter.AddModel(new CrownCheatSmithingModel());
+
                 campaignStarter.AddModel(new CrownCheatTroopSacrificeModel());
 
                 campaignStarter.AddBehavior(new CrownCheatBehavior());
