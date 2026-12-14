@@ -22,19 +22,13 @@ namespace CrownCheat
 
             if (game.GameType is Campaign && gameStarterObject is CampaignGameStarter campaignStarter)
             {
-                // Регистрируем модель урона (ваншот, пробитие и т.д.)
                 campaignStarter.AddModel(new CrownCheatAgentApplyDamageModel());
-
-                // Регистрируем модель выживания (Только оглушение)
                 campaignStarter.AddModel(new CrownCheatPartyHealingModel());
-
                 campaignStarter.AddModel(new CrownCheatFoodConsumptionModel());
-
                 campaignStarter.AddModel(new CrownCheatSiegeEventModel());
-
                 campaignStarter.AddModel(new CrownCheatSmithingModel());
-
                 campaignStarter.AddModel(new CrownCheatTroopSacrificeModel());
+                campaignStarter.AddModel(new CrownCheatPersuasionModel());
 
                 campaignStarter.AddBehavior(new CrownCheatBehavior());
                 InformationManager.DisplayMessage(new InformationMessage("Crown Cheat: Нажмите F11 для открытия меню.", Colors.Green));

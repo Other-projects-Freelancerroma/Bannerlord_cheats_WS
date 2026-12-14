@@ -47,6 +47,7 @@ namespace CrownCheat
         [DataSourceProperty] public virtual bool IsAgeManager => false;
         [DataSourceProperty] public virtual bool IsActionButton => false;
         [DataSourceProperty] public virtual bool IsCompanionAgeManager => false;
+        [DataSourceProperty] public virtual bool IsLordRelationManager => false;
         [DataSourceProperty] public virtual bool IsQuestManager => false;
         [DataSourceProperty] public virtual bool IsEnabled => true;
         [DataSourceProperty] public virtual bool IsToggle => false;
@@ -178,10 +179,10 @@ namespace CrownCheat
         [DataSourceProperty] public string Name { get; }
         private readonly Action<HeroOptionVM> _onSelect;
 
-        public HeroOptionVM(Hero hero, Action<HeroOptionVM> onSelect)
+        public HeroOptionVM(Hero hero, Action<HeroOptionVM> onSelect, string displayName = null)
         {
             Hero = hero;
-            Name = hero.Name.ToString();
+            Name = displayName ?? hero.Name.ToString();
             _onSelect = onSelect;
         }
 
@@ -191,7 +192,7 @@ namespace CrownCheat
     public class CompanionAgeManagerVM : ItemVM
     {
         private string _targetAgeText = "20";
-        private string _selectedCompanionName = "Выберите спутника";
+        private string _selectedCompanionName = "Выберите члена клана";
         private string _currentAgeText = "";
         private string _relationInputText = "10";
         private string _currentRelationText = "";
@@ -219,14 +220,21 @@ namespace CrownCheat
         public void RefreshCompanions()
         {
             CompanionOptions.Clear();
-            if (Clan.PlayerClan != null && Clan.PlayerClan.Companions != null)
+            if (Clan.PlayerClan != null)
             {
-                foreach (var companion in Clan.PlayerClan.Companions)
+                var heroes = Clan.PlayerClan.Heroes ?? Enumerable.Empty<Hero>();
+                var companions = Clan.PlayerClan.Companions ?? Enumerable.Empty<Hero>();
+
+                var clanMembers = heroes
+                    .Concat(companions)
+                    .Where(h => h != null && h.IsAlive && h != Hero.MainHero && !h.IsChild)
+                    .Distinct()
+                    .OrderBy(h => h.Name.ToString())
+                    .ToList();
+
+                foreach (var member in clanMembers)
                 {
-                    if (companion != null && companion.IsAlive)
-                    {
-                        CompanionOptions.Add(new HeroOptionVM(companion, OnSelectCompanion));
-                    }
+                    CompanionOptions.Add(new HeroOptionVM(member, OnSelectCompanion));
                 }
             }
 
@@ -301,6 +309,159 @@ namespace CrownCheat
             else
             {
                 InformationManager.DisplayMessage(new InformationMessage("Введите корректное целое число (например, 50 или -43).", Colors.Red));
+            }
+        }
+    }
+
+    public class LordRelationManagerVM : ItemVM
+    {
+        private string _searchText = "";
+        private string _selectedLordName = "Выберите знатного";
+        private string _countText = "0 / 0";
+        private string _currentRelationText = "";
+        private string _relationInputText = "10";
+        private bool _isDropdownOpen;
+        private Hero _selectedLord;
+        private List<Hero> _allLords = new List<Hero>();
+
+        [DataSourceProperty]
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                if (_searchText != value)
+                {
+                    _searchText = value ?? "";
+                    OnPropertyChanged(nameof(SearchText));
+                    RefreshLords(true);
+                }
+            }
+        }
+
+        [DataSourceProperty] public string SelectedLordName { get => _selectedLordName; set { if (_selectedLordName != value) { _selectedLordName = value; OnPropertyChanged(nameof(SelectedLordName)); } } }
+        [DataSourceProperty] public string CountText { get => _countText; set { if (_countText != value) { _countText = value; OnPropertyChanged(nameof(CountText)); } } }
+        [DataSourceProperty] public string CurrentRelationText { get => _currentRelationText; set { if (_currentRelationText != value) { _currentRelationText = value; OnPropertyChanged(nameof(CurrentRelationText)); } } }
+        [DataSourceProperty] public string RelationInputText { get => _relationInputText; set { if (_relationInputText != value) { _relationInputText = value; OnPropertyChanged(nameof(RelationInputText)); } } }
+        [DataSourceProperty] public bool IsDropdownOpen { get => _isDropdownOpen; set { if (_isDropdownOpen != value) { _isDropdownOpen = value; OnPropertyChanged(nameof(IsDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<HeroOptionVM> LordOptions { get; set; }
+
+        [DataSourceProperty] public override bool IsLordRelationManager => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public LordRelationManagerVM()
+        {
+            LordOptions = new MBBindingList<HeroOptionVM>();
+            RefreshLords(false);
+        }
+
+        private static string GetHeroLabel(Hero hero)
+        {
+            if (hero == null) return "";
+            if (hero.Clan != null)
+                return $"{hero.Name} ({hero.Clan.Name})";
+            return hero.Name.ToString();
+        }
+
+        public void RefreshLords(bool openDropdown)
+        {
+            if (Campaign.Current == null || Hero.MainHero == null || Clan.PlayerClan == null) return;
+
+            _allLords = Hero.AllAliveHeroes
+                .Where(h => h != null
+                            && h.IsLord
+                            && !h.IsChild
+                            && h.Clan != null
+                            && h.Clan != Clan.PlayerClan
+                            && h.HeroState != Hero.CharacterStates.Disabled
+                            && h.HeroState > Hero.CharacterStates.NotSpawned)
+                .OrderBy(h => h.Name.ToString())
+                .ToList();
+
+            IEnumerable<Hero> filtered = _allLords;
+            string query = _searchText?.Trim();
+            if (!string.IsNullOrEmpty(query))
+            {
+                filtered = filtered.Where(h => GetHeroLabel(h).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+
+            var list = filtered.ToList();
+
+            LordOptions.Clear();
+            foreach (var h in list)
+            {
+                LordOptions.Add(new HeroOptionVM(h, OnSelectLord, GetHeroLabel(h)));
+            }
+
+            if (_selectedLord == null || !list.Contains(_selectedLord))
+            {
+                _selectedLord = list.FirstOrDefault();
+            }
+
+            UpdateDisplay(list);
+
+            if (openDropdown && list.Count > 0)
+            {
+                IsDropdownOpen = true;
+            }
+        }
+
+        private void UpdateDisplay(List<Hero> currentList)
+        {
+            if (_selectedLord != null)
+            {
+                SelectedLordName = GetHeroLabel(_selectedLord);
+                int idx = -1;
+                for (int i = 0; i < currentList.Count; i++)
+                {
+                    if (currentList[i] == _selectedLord) { idx = i; break; }
+                }
+                CountText = $"{(idx >= 0 ? idx + 1 : 0)} / {currentList.Count}";
+                CurrentRelationText = $"(Текущие: {(int)_selectedLord.GetRelationWithPlayer()})";
+            }
+            else
+            {
+                SelectedLordName = "Не найдено";
+                CountText = $"0 / {currentList.Count}";
+                CurrentRelationText = "";
+            }
+        }
+
+        private void OnSelectLord(HeroOptionVM opt)
+        {
+            _selectedLord = opt.Hero;
+            IsDropdownOpen = false;
+
+            var list = LordOptions.Select(x => x.Hero).ToList();
+            UpdateDisplay(list);
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void ExecuteToggleDropdown()
+        {
+            if (!IsDropdownOpen)
+            {
+                RefreshLords(true);
+            }
+            else
+            {
+                IsDropdownOpen = false;
+            }
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void ExecuteApplyRelation()
+        {
+            if (_selectedLord != null && int.TryParse(RelationInputText, out int amount) && amount != 0)
+            {
+                ChangeRelationAction.ApplyPlayerRelation(_selectedLord, amount, false, false);
+                CurrentRelationText = $"(Текущие: {(int)_selectedLord.GetRelationWithPlayer()})";
+                InformationManager.DisplayMessage(new InformationMessage($"Отношения с {_selectedLord.Name} изменены на {amount}. Текущие: {(int)_selectedLord.GetRelationWithPlayer()}", Colors.Green));
+            }
+            else
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Выберите знатного и введите корректное число (например, 50 или -43).", Colors.Red));
             }
         }
     }
@@ -724,7 +885,7 @@ namespace CrownCheat
             }
             else if (tab.Name == "Клан")
             {
-                _items.Add(new HeaderVM("Спутники"));
+                _items.Add(new HeaderVM("Члены клана"));
                 _items.Add(new CompanionAgeManagerVM());
 
                 _items.Add(new HeaderVM("Отряды и земли клана"));
@@ -733,6 +894,12 @@ namespace CrownCheat
             }
             else if (tab.Name == "Окружение")
             {
+                _items.Add(new HeaderVM("Взаимодействия"));
+                _items.Add(new OptionVM("Всегда убеждать", "Любые аргументы в диалогах и убеждениях всегда успешны.", "Global_AlwaysPersuade"));
+
+                _items.Add(new HeaderVM("Отношения со знатными"));
+                _items.Add(new LordRelationManagerVM());
+
                 _items.Add(new HeaderVM("Задания"));
                 _items.Add(new QuestManagerVM());
             }

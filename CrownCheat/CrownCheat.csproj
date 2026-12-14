@@ -70,6 +70,10 @@
       <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.CampaignSystem.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="TaleWorlds.CampaignSystem.ViewModelCollection">
+      <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.CampaignSystem.ViewModelCollection.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="TaleWorlds.Core">
       <HintPath>F:\steam\steamapps\common\Mount &amp; Blade II Bannerlord\bin\Win64_Shipping_Client\TaleWorlds.Core.dll</HintPath>
       <Private>False</Private>
@@ -125,6 +129,7 @@
     <Compile Include="Logic\Models\CrownCheatAgentApplyDamageModel.cs" />
     <Compile Include="Logic\Models\CrownCheatFoodConsumptionModel.cs" />
     <Compile Include="Logic\Models\CrownCheatPartyHealingModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatPersuasionModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSiegeEventModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSmithingModel.cs" />
     <Compile Include="Logic\Models\CrownCheatTroopSacrificeModel.cs" />
