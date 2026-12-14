@@ -138,7 +138,7 @@
 																			</Children>
 																		</Widget>
 
-																		<!-- БЛОК: Управление возрастом спутников -->
+																		<!-- БЛОК: Управление спутниками -->
 																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsCompanionAgeManager">
 																			<Children>
 																				<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
@@ -210,6 +210,28 @@
 																								</Widget>
 
 																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteApplyAge" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Применить" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 4: Отношения со спутником -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="100" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Отношения" DoNotAcceptEvents="true" />
+																								
+																								<TextWidget WidthSizePolicy="CoverChildren" HorizontalAlignment="Left" PositionXOffset="110" VerticalAlignment="Center" Brush="SPOptions.Slider.Value.Text" Brush.FontSize="20" Text="@CurrentRelationText" />
+																								
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="130" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="450" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#1A120AFF">
+																									<Children>
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+																										<EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10" VerticalAlignment="Center" Brush="SPOptions.EditBox.Text" Text="@RelationInputText" MaxLength="6" IntOnly="false" Brush.TextHorizontalAlignment="Center" />
+																									</Children>
+																								</Widget>
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteApplyRelation" UpdateChildrenStates="true">
 																									<Children>
 																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Применить" />
 																									</Children>
@@ -388,7 +410,6 @@
 																							<Children>
 																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Выучить парные умения" DoNotAcceptEvents="true" />
 																								
-																								<!-- ИСПРАВЛЕНО: PositionXOffset="590", SuggestedWidth="140", шрифт 18 -->
 																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" 
 																											  Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteLearnPairedPerks" UpdateChildrenStates="true">
 																									<Children>

@@ -12,7 +12,11 @@ namespace CrownCheat
     public class CrownCheatBehavior : CampaignBehaviorBase
     {
         private bool _wasEnemiesIgnored = false;
-        private float _caravanProtectionTimer = 0f; // Таймер для проверки караванов
+        private bool _wasCaravansProtected = false;
+        private bool _wasClanPartiesProtected = false;
+        private bool _initialized = false;
+
+        private float _protectionTimer = 0f;
 
         public override void RegisterEvents()
         {
@@ -23,7 +27,6 @@ namespace CrownCheat
 
         private void OnDailyTick()
         {
-            // Логика возраста главного героя
             if (CheatSettings.Get("Player_NoAging") && Hero.MainHero != null)
             {
                 int targetAge = CheatSettings.GetInt("Player_TargetAge", 20);
@@ -36,14 +39,14 @@ namespace CrownCheat
 
         private void OnTick(float dt)
         {
-            // 1. Логика игнорирования врагов для отряда ГГ
-            bool shouldIgnore = CheatSettings.Get("Party_EnemiesIgnore");
-            if (shouldIgnore != _wasEnemiesIgnored)
+            // 1. Логика игнорирования врагов для отряда ГГ (только MainParty)
+            bool shouldIgnoreMain = CheatSettings.Get("Party_EnemiesIgnore");
+            if (shouldIgnoreMain != _wasEnemiesIgnored)
             {
-                _wasEnemiesIgnored = shouldIgnore;
+                _wasEnemiesIgnored = shouldIgnoreMain;
                 if (MobileParty.MainParty != null)
                 {
-                    if (shouldIgnore)
+                    if (shouldIgnoreMain)
                     {
                         MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.Never);
                         InformationManager.DisplayMessage(new InformationMessage("Враги больше не обращают на вас внимания!", Colors.Green));
@@ -56,40 +59,68 @@ namespace CrownCheat
                 }
             }
 
-            // 2. Логика защиты караванов (проверяем раз в секунду)
-            _caravanProtectionTimer += dt;
-            if (_caravanProtectionTimer >= 1.0f)
+            // 2. Логика защиты караванов и отрядов клана (раз в секунду)
+            _protectionTimer += dt;
+            if (_protectionTimer >= 1.0f || !_initialized)
             {
-                _caravanProtectionTimer = 0f;
+                _protectionTimer = 0f;
+                _initialized = true;
                 UpdateCaravansProtection();
+                UpdateClanPartiesProtection();
             }
         }
 
         private void UpdateCaravansProtection()
         {
             bool shouldProtect = CheatSettings.Get("Clan_CaravansSafe");
-
-            // Проверка, что мы находимся в кампании
             if (Campaign.Current == null || Hero.MainHero == null) return;
 
-            // Перебираем все караваны в мире
+            if (!shouldProtect && !_wasCaravansProtected)
+                return;
+
             foreach (MobileParty caravan in MobileParty.AllCaravanParties)
             {
-                // Если караван не null и его владелец - наш ГГ
                 if (caravan != null && caravan.Owner == Hero.MainHero)
                 {
                     if (shouldProtect)
                     {
-                        // Включаем игнорирование для каравана
                         caravan.IgnoreByOtherPartiesTill(CampaignTime.Never);
                     }
                     else
                     {
-                        // Снимаем игнорирование с каравана
                         caravan.IgnoreByOtherPartiesTill(CampaignTime.Now);
                     }
                 }
             }
+
+            _wasCaravansProtected = shouldProtect;
+        }
+
+        private void UpdateClanPartiesProtection()
+        {
+            bool shouldProtect = CheatSettings.Get("Clan_PartiesSafe");
+            if (Campaign.Current == null || Hero.MainHero == null || Clan.PlayerClan == null) return;
+
+            if (!shouldProtect && !_wasClanPartiesProtected)
+                return;
+
+            foreach (MobileParty party in MobileParty.All)
+            {
+                if (party == null || party == MobileParty.MainParty) continue;
+                if (party.ActualClan != Clan.PlayerClan) continue;
+                if (party.IsCaravan || party.IsVillager) continue;
+
+                if (shouldProtect)
+                {
+                    party.IgnoreByOtherPartiesTill(CampaignTime.Never);
+                }
+                else
+                {
+                    party.IgnoreByOtherPartiesTill(CampaignTime.Now);
+                }
+            }
+
+            _wasClanPartiesProtected = shouldProtect;
         }
 
         private void OnCollectLootItems(PartyBase winnerParty, ItemRoster gainedLoots)

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.Core;
@@ -192,12 +193,16 @@ namespace CrownCheat
         private string _targetAgeText = "20";
         private string _selectedCompanionName = "Выберите спутника";
         private string _currentAgeText = "";
+        private string _relationInputText = "10";
+        private string _currentRelationText = "";
         private bool _isDropdownOpen;
         private Hero _selectedCompanion;
 
         [DataSourceProperty] public string TargetAgeText { get => _targetAgeText; set { if (_targetAgeText != value) { _targetAgeText = value; OnPropertyChanged(nameof(TargetAgeText)); } } }
         [DataSourceProperty] public string SelectedCompanionName { get => _selectedCompanionName; set { if (_selectedCompanionName != value) { _selectedCompanionName = value; OnPropertyChanged(nameof(SelectedCompanionName)); } } }
         [DataSourceProperty] public string CurrentAgeText { get => _currentAgeText; set { if (_currentAgeText != value) { _currentAgeText = value; OnPropertyChanged(nameof(CurrentAgeText)); } } }
+        [DataSourceProperty] public string RelationInputText { get => _relationInputText; set { if (_relationInputText != value) { _relationInputText = value; OnPropertyChanged(nameof(RelationInputText)); } } }
+        [DataSourceProperty] public string CurrentRelationText { get => _currentRelationText; set { if (_currentRelationText != value) { _currentRelationText = value; OnPropertyChanged(nameof(CurrentRelationText)); } } }
         [DataSourceProperty] public bool IsDropdownOpen { get => _isDropdownOpen; set { if (_isDropdownOpen != value) { _isDropdownOpen = value; OnPropertyChanged(nameof(IsDropdownOpen)); } } }
 
         [DataSourceProperty] public MBBindingList<HeroOptionVM> CompanionOptions { get; set; }
@@ -237,6 +242,7 @@ namespace CrownCheat
             SelectedCompanionName = opt.Name;
             IsDropdownOpen = false;
             UpdateCurrentAge();
+            UpdateCurrentRelation();
             OnPropertyChanged(nameof(SelectedCompanionName));
             OnPropertyChanged(nameof(IsDropdownOpen));
         }
@@ -251,6 +257,18 @@ namespace CrownCheat
             else
             {
                 CurrentAgeText = "";
+            }
+        }
+
+        public void UpdateCurrentRelation()
+        {
+            if (_selectedCompanion != null)
+            {
+                CurrentRelationText = $"(Текущие: {(int)_selectedCompanion.GetRelationWithPlayer()})";
+            }
+            else
+            {
+                CurrentRelationText = "";
             }
         }
 
@@ -269,6 +287,20 @@ namespace CrownCheat
                 _selectedCompanion.SetBirthDay(CampaignTime.Now - CampaignTime.Years(age));
                 UpdateCurrentAge();
                 InformationManager.DisplayMessage(new InformationMessage($"Возраст {_selectedCompanion.Name} установлен: {age} лет", Colors.Green));
+            }
+        }
+
+        public void ExecuteApplyRelation()
+        {
+            if (_selectedCompanion != null && int.TryParse(RelationInputText, out int amount) && amount != 0)
+            {
+                ChangeRelationAction.ApplyPlayerRelation(_selectedCompanion, amount, false, false);
+                UpdateCurrentRelation();
+                InformationManager.DisplayMessage(new InformationMessage($"Отношения с {_selectedCompanion.Name} изменены на {amount}. Текущие: {(int)_selectedCompanion.GetRelationWithPlayer()}", Colors.Green));
+            }
+            else
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Введите корректное целое число (например, 50 или -43).", Colors.Red));
             }
         }
     }
@@ -314,7 +346,6 @@ namespace CrownCheat
             QuestOptions.Clear();
             if (Campaign.Current != null && Campaign.Current.QuestManager != null)
             {
-                // Берем только активные и не сюжетные задания
                 var activeQuests = Campaign.Current.QuestManager.Quests
                     .Where(q => q != null && q.IsOngoing && !q.IsSpecialQuest);
 
@@ -346,7 +377,7 @@ namespace CrownCheat
 
         public void ExecuteToggleDropdown()
         {
-            RefreshQuests(); // Обновляем список при открытии
+            RefreshQuests();
             IsDropdownOpen = !IsDropdownOpen;
             OnPropertyChanged(nameof(IsDropdownOpen));
         }
@@ -589,7 +620,7 @@ namespace CrownCheat
             _tabs = new MBBindingList<TabVM>();
             _items = new MBBindingList<ItemVM>();
 
-            string[] tabNames = { "Персонаж", "Отряд", "Флот", "Клан", "Королевство", "Поселение", "Окружение", "Битва", "Настройки" };
+            string[] tabNames = { "Персонаж", "Отряд", "Клан", "Королевство", "Поселение", "Окружение", "Битва", "Настройки" };
             foreach (var name in tabNames) _tabs.Add(new TabVM(name, this));
 
             SelectTab(_tabs[0]);
@@ -693,12 +724,12 @@ namespace CrownCheat
             }
             else if (tab.Name == "Клан")
             {
-                _items.Add(new HeaderVM("Возраст спутников"));
+                _items.Add(new HeaderVM("Спутники"));
                 _items.Add(new CompanionAgeManagerVM());
 
-                _items.Add(new HeaderVM("Земли клана"));
+                _items.Add(new HeaderVM("Отряды и земли клана"));
+                _items.Add(new OptionVM("Безопасные отряды клана", "Враги не нападают на отряды под командованием ваших компаньонов и членов клана.", "Clan_PartiesSafe"));
                 _items.Add(new OptionVM("Безопасные караваны", "Враги не нападают на ваши караваны.", "Clan_CaravansSafe"));
-                _items.Add(new OptionVM("Безопасные деревни", "Враги не грабят ваши деревни.", "Clan_VillagesSafe"));
             }
             else if (tab.Name == "Окружение")
             {
