@@ -91,7 +91,7 @@
 																			</Children>
 																		</Widget>
 
-																		<!-- БЛОК: Управление возрастом (2 строки) -->
+																		<!-- БЛОК: Управление возрастом ГГ (2 строки) -->
 																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsAgeManager">
 																			<Children>
 																				<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
@@ -126,10 +126,170 @@
 																							<Children>
 																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="250" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Без старения" DoNotAcceptEvents="true" />
 																								
-																								<!-- Галочка по центру кнопки (590 + 50 = 640) -->
 																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="640" VerticalAlignment="Center" Brush="SPOptions.Checkbox.Empty.Button" ButtonType="Toggle" IsSelected="@IsNoAging" ToggleIndicator="ToggleIndicator" UpdateChildrenStates="true">
 																									<Children>
 																										<ImageWidget Id="ToggleIndicator" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.Checkbox.Full.Button" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+																					</Children>
+																				</ListPanel>
+																			</Children>
+																		</Widget>
+
+																		<!-- БЛОК: Управление возрастом спутников -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsCompanionAgeManager">
+																			<Children>
+																				<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																					<Children>
+																						<!-- Строка 1: Выбор спутника -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Спутник" DoNotAcceptEvents="true" />
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="220" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center" 
+																											  Brush="SPOptions.Dropdown.Center" Command.Click="ExecuteToggleDropdown" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="15" MarginRight="30" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="20" Text="@SelectedCompanionName" />
+																										<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="20" HorizontalAlignment="Right" MarginRight="10" Brush="SPOptions.Slider.Value.Text" Brush.FontSize="16" Text="v" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 2: Выпадающий список спутников -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsDropdownOpen">
+																							<Children>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="220" SuggestedHeight="300" MarginLeft="220" MarginTop="5">
+																									<Children>
+																										<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#1A120AFF" DoNotAcceptEvents="true" />
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+																										
+																										<ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="false" ClipRect="DropClipRect" InnerPanel="DropClipRect\DropList" VerticalScrollbar="..\DropScrollbar">
+																											<Children>
+																												<Widget Id="DropClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+																													<Children>
+																														<ListPanel Id="DropList" DataSource="{CompanionOptions}" WidthSizePolicy="StretchToParent" MarginBottom="30" MarginRight="12" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																															<ItemTemplate>
+																																<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteSelect" UpdateChildrenStates="true">
+																																	<Children>
+																																		<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="30" Brush="Popup.Button.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@Name" />
+																																	</Children>
+																																</ButtonWidget>
+																															</ItemTemplate>
+																														</ListPanel>
+																													</Children>
+																												</Widget>
+																											</Children>
+																										</ScrollablePanel>
+																										
+																										<ScrollbarWidget Id="DropScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="8" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="4" AlignmentAxis="Vertical" Handle="DropScrollbarHandle" MaxValue="100" MinValue="0">
+																											<Children>
+																												<Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="4" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#5a4033FF" AlphaFactor="0.2" />
+																												<ImageWidget Id="DropScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="10" SuggestedWidth="8" HorizontalAlignment="Center" Brush="FaceGen.Scrollbar.Handle" />
+																											</Children>
+																										</ScrollbarWidget>
+																									</Children>
+																								</Widget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 3: Установить возраст -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="100" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Возраст" DoNotAcceptEvents="true" />
+																								
+																								<TextWidget WidthSizePolicy="CoverChildren" HorizontalAlignment="Left" PositionXOffset="110" VerticalAlignment="Center" Brush="SPOptions.Slider.Value.Text" Brush.FontSize="20" Text="@CurrentAgeText" />
+																								
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="130" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="450" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#1A120AFF">
+																									<Children>
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+																										<EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10" VerticalAlignment="Center" Brush="SPOptions.EditBox.Text" Text="@TargetAgeText" MaxLength="3" IntOnly="true" Brush.TextHorizontalAlignment="Center" />
+																									</Children>
+																								</Widget>
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteApplyAge" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Применить" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+																					</Children>
+																				</ListPanel>
+																			</Children>
+																		</Widget>
+
+																		<!-- БЛОК: Управление заданиями -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsQuestManager">
+																			<Children>
+																				<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																					<Children>
+																						<!-- Строка 1: Выбор задания -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Задание" DoNotAcceptEvents="true" />
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center" 
+																											  Brush="SPOptions.Dropdown.Center" Command.Click="ExecuteToggleDropdown" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="15" MarginRight="30" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="20" Text="@SelectedQuestName" />
+																										<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="20" HorizontalAlignment="Right" MarginRight="10" Brush="SPOptions.Slider.Value.Text" Brush.FontSize="16" Text="v" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 2: Выпадающий список заданий -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsDropdownOpen">
+																							<Children>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="300" MarginLeft="220" MarginTop="5">
+																									<Children>
+																										<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#1A120AFF" DoNotAcceptEvents="true" />
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+																										
+																										<ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="false" ClipRect="DropClipRect" InnerPanel="DropClipRect\DropList" VerticalScrollbar="..\DropScrollbar">
+																											<Children>
+																												<Widget Id="DropClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+																													<Children>
+																														<ListPanel Id="DropList" DataSource="{QuestOptions}" WidthSizePolicy="StretchToParent" MarginBottom="30" MarginRight="12" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																															<ItemTemplate>
+																																<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteSelect" UpdateChildrenStates="true">
+																																	<Children>
+																																		<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="30" Brush="Popup.Button.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@Name" />
+																																	</Children>
+																																</ButtonWidget>
+																															</ItemTemplate>
+																														</ListPanel>
+																													</Children>
+																												</Widget>
+																											</Children>
+																										</ScrollablePanel>
+																										
+																										<ScrollbarWidget Id="DropScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="8" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="4" AlignmentAxis="Vertical" Handle="DropScrollbarHandle" MaxValue="100" MinValue="0">
+																											<Children>
+																												<Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="4" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#5a4033FF" AlphaFactor="0.2" />
+																												<ImageWidget Id="DropScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="10" SuggestedWidth="8" HorizontalAlignment="Center" Brush="FaceGen.Scrollbar.Handle" />
+																											</Children>
+																										</ScrollbarWidget>
+																									</Children>
+																								</Widget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 3: Кнопки Выполнить/Отменить -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteCompleteQuest" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Выполнить" />
+																									</Children>
+																								</ButtonWidget>
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="160" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="400" VerticalAlignment="Center" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteCancelQuest" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Отменить" />
 																									</Children>
 																								</ButtonWidget>
 																							</Children>
@@ -186,7 +346,7 @@
 																							</Children>
 																						</Widget>
 
-																						<!-- Строка 2: ВЫПАДАЮЩИЙ СПИСОК (стоит перед кнопкой, чтобы сдвигать её) -->
+																						<!-- Строка 2: ВЫПАДАЮЩИЙ СПИСОК -->
 																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsDropdownOpen">
 																							<Children>
 																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="220" SuggestedHeight="400" MarginLeft="220" MarginTop="5">
@@ -223,12 +383,13 @@
 																							</Children>
 																						</Widget>
 
-																						<!-- Строка 3: Выучить парные умения (сдвигается вниз) -->
+																						<!-- Строка 3: Выучить парные умения -->
 																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
 																							<Children>
 																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Выучить парные умения" DoNotAcceptEvents="true" />
 																								
-																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="200" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center" 
+																								<!-- ИСПРАВЛЕНО: PositionXOffset="590", SuggestedWidth="140", шрифт 18 -->
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" 
 																											  Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteLearnPairedPerks" UpdateChildrenStates="true">
 																									<Children>
 																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Применить" />
@@ -259,7 +420,6 @@
 																									</Children>
 																								</ButtonWidget>
 
-																								<!-- ИСПРАВЛЕНО: PositionXOffset="590" -->
 																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" 
 																											  Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteResetPerks" UpdateChildrenStates="true">
 																									<Children>
@@ -269,7 +429,7 @@
 																							</Children>
 																						</Widget>
 
-																						<!-- Строка 2: ВЫПАДАЮЩИЙ СПИСОК ХАРАКТЕРИСТИК (сдвигает элементы ниже) -->
+																						<!-- Строка 2: ВЫПАДАЮЩИЙ СПИСОК ХАРАКТЕРИСТИК -->
 																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsDropdownOpen">
 																							<Children>
 																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="220" SuggestedHeight="300" MarginLeft="220" MarginTop="5">

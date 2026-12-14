@@ -1,13 +1,14 @@
 ﻿using Helpers;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
-using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
+using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
+using TaleWorlds.Localization;
 
 namespace CrownCheat
 {
@@ -43,7 +44,9 @@ namespace CrownCheat
         [DataSourceProperty] public virtual bool IsSkillAdder => false;
         [DataSourceProperty] public virtual bool IsPerkResetter => false;
         [DataSourceProperty] public virtual bool IsAgeManager => false;
-        [DataSourceProperty] public virtual bool IsActionButton => false; // <-- ДОБАВЛЕНО
+        [DataSourceProperty] public virtual bool IsActionButton => false;
+        [DataSourceProperty] public virtual bool IsCompanionAgeManager => false;
+        [DataSourceProperty] public virtual bool IsQuestManager => false;
         [DataSourceProperty] public virtual bool IsEnabled => true;
         [DataSourceProperty] public virtual bool IsToggle => false;
 
@@ -168,7 +171,209 @@ namespace CrownCheat
         }
     }
 
-    // НОВЫЙ КЛАСС: Кнопка действия
+    public class HeroOptionVM : ViewModel
+    {
+        public Hero Hero { get; }
+        [DataSourceProperty] public string Name { get; }
+        private readonly Action<HeroOptionVM> _onSelect;
+
+        public HeroOptionVM(Hero hero, Action<HeroOptionVM> onSelect)
+        {
+            Hero = hero;
+            Name = hero.Name.ToString();
+            _onSelect = onSelect;
+        }
+
+        public void ExecuteSelect() => _onSelect(this);
+    }
+
+    public class CompanionAgeManagerVM : ItemVM
+    {
+        private string _targetAgeText = "20";
+        private string _selectedCompanionName = "Выберите спутника";
+        private string _currentAgeText = "";
+        private bool _isDropdownOpen;
+        private Hero _selectedCompanion;
+
+        [DataSourceProperty] public string TargetAgeText { get => _targetAgeText; set { if (_targetAgeText != value) { _targetAgeText = value; OnPropertyChanged(nameof(TargetAgeText)); } } }
+        [DataSourceProperty] public string SelectedCompanionName { get => _selectedCompanionName; set { if (_selectedCompanionName != value) { _selectedCompanionName = value; OnPropertyChanged(nameof(SelectedCompanionName)); } } }
+        [DataSourceProperty] public string CurrentAgeText { get => _currentAgeText; set { if (_currentAgeText != value) { _currentAgeText = value; OnPropertyChanged(nameof(CurrentAgeText)); } } }
+        [DataSourceProperty] public bool IsDropdownOpen { get => _isDropdownOpen; set { if (_isDropdownOpen != value) { _isDropdownOpen = value; OnPropertyChanged(nameof(IsDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<HeroOptionVM> CompanionOptions { get; set; }
+
+        [DataSourceProperty] public override bool IsCompanionAgeManager => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public CompanionAgeManagerVM()
+        {
+            CompanionOptions = new MBBindingList<HeroOptionVM>();
+            RefreshCompanions();
+        }
+
+        public void RefreshCompanions()
+        {
+            CompanionOptions.Clear();
+            if (Clan.PlayerClan != null && Clan.PlayerClan.Companions != null)
+            {
+                foreach (var companion in Clan.PlayerClan.Companions)
+                {
+                    if (companion != null && companion.IsAlive)
+                    {
+                        CompanionOptions.Add(new HeroOptionVM(companion, OnSelectCompanion));
+                    }
+                }
+            }
+
+            if (CompanionOptions.Count > 0 && _selectedCompanion == null)
+            {
+                OnSelectCompanion(CompanionOptions[0]);
+            }
+        }
+
+        private void OnSelectCompanion(HeroOptionVM opt)
+        {
+            _selectedCompanion = opt.Hero;
+            SelectedCompanionName = opt.Name;
+            IsDropdownOpen = false;
+            UpdateCurrentAge();
+            OnPropertyChanged(nameof(SelectedCompanionName));
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void UpdateCurrentAge()
+        {
+            if (_selectedCompanion != null)
+            {
+                CurrentAgeText = $"(Текущий: {(int)_selectedCompanion.Age})";
+                TargetAgeText = ((int)_selectedCompanion.Age).ToString();
+            }
+            else
+            {
+                CurrentAgeText = "";
+            }
+        }
+
+        public void ExecuteToggleDropdown()
+        {
+            IsDropdownOpen = !IsDropdownOpen;
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void ExecuteApplyAge()
+        {
+            if (_selectedCompanion != null && int.TryParse(TargetAgeText, out int age))
+            {
+                age = Math.Max(1, Math.Min(120, age));
+                TargetAgeText = age.ToString();
+                _selectedCompanion.SetBirthDay(CampaignTime.Now - CampaignTime.Years(age));
+                UpdateCurrentAge();
+                InformationManager.DisplayMessage(new InformationMessage($"Возраст {_selectedCompanion.Name} установлен: {age} лет", Colors.Green));
+            }
+        }
+    }
+
+    public class QuestOptionVM : ViewModel
+    {
+        public QuestBase Quest { get; }
+        [DataSourceProperty] public string Name { get; }
+        private readonly Action<QuestOptionVM> _onSelect;
+
+        public QuestOptionVM(QuestBase quest, Action<QuestOptionVM> onSelect)
+        {
+            Quest = quest;
+            Name = quest.Title.ToString();
+            _onSelect = onSelect;
+        }
+
+        public void ExecuteSelect() => _onSelect(this);
+    }
+
+    public class QuestManagerVM : ItemVM
+    {
+        private string _selectedQuestName = "Выберите задание";
+        private bool _isDropdownOpen;
+        private QuestBase _selectedQuest;
+
+        [DataSourceProperty] public string SelectedQuestName { get => _selectedQuestName; set { if (_selectedQuestName != value) { _selectedQuestName = value; OnPropertyChanged(nameof(SelectedQuestName)); } } }
+        [DataSourceProperty] public bool IsDropdownOpen { get => _isDropdownOpen; set { if (_isDropdownOpen != value) { _isDropdownOpen = value; OnPropertyChanged(nameof(IsDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<QuestOptionVM> QuestOptions { get; set; }
+
+        [DataSourceProperty] public override bool IsQuestManager => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public QuestManagerVM()
+        {
+            QuestOptions = new MBBindingList<QuestOptionVM>();
+            RefreshQuests();
+        }
+
+        public void RefreshQuests()
+        {
+            QuestOptions.Clear();
+            if (Campaign.Current != null && Campaign.Current.QuestManager != null)
+            {
+                // Берем только активные и не сюжетные задания
+                var activeQuests = Campaign.Current.QuestManager.Quests
+                    .Where(q => q != null && q.IsOngoing && !q.IsSpecialQuest);
+
+                foreach (var q in activeQuests)
+                {
+                    QuestOptions.Add(new QuestOptionVM(q, OnSelectQuest));
+                }
+            }
+
+            if (QuestOptions.Count > 0 && _selectedQuest == null)
+            {
+                OnSelectQuest(QuestOptions[0]);
+            }
+            else if (QuestOptions.Count == 0)
+            {
+                SelectedQuestName = "Нет активных заданий";
+                _selectedQuest = null;
+            }
+        }
+
+        private void OnSelectQuest(QuestOptionVM opt)
+        {
+            _selectedQuest = opt.Quest;
+            SelectedQuestName = opt.Name;
+            IsDropdownOpen = false;
+            OnPropertyChanged(nameof(SelectedQuestName));
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void ExecuteToggleDropdown()
+        {
+            RefreshQuests(); // Обновляем список при открытии
+            IsDropdownOpen = !IsDropdownOpen;
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void ExecuteCompleteQuest()
+        {
+            if (_selectedQuest != null)
+            {
+                string name = _selectedQuest.Title.ToString();
+                _selectedQuest.CompleteQuestWithSuccess();
+                InformationManager.DisplayMessage(new InformationMessage($"Задание выполнено: {name}", Colors.Green));
+                RefreshQuests();
+            }
+        }
+
+        public void ExecuteCancelQuest()
+        {
+            if (_selectedQuest != null)
+            {
+                string name = _selectedQuest.Title.ToString();
+                _selectedQuest.CompleteQuestWithCancel(new TextObject("Задание отменено через чит-меню."));
+                InformationManager.DisplayMessage(new InformationMessage($"Задание отменено: {name}", Colors.Red));
+                RefreshQuests();
+            }
+        }
+    }
+
     public class ActionButtonVM : ItemVM
     {
         private readonly Action _onAction;
@@ -384,7 +589,7 @@ namespace CrownCheat
             _tabs = new MBBindingList<TabVM>();
             _items = new MBBindingList<ItemVM>();
 
-            string[] tabNames = { "Персонаж", "Отряд", "Флот", "Клан", "Королевство", "Поселение", "Мир", "Битва", "Настройки" };
+            string[] tabNames = { "Персонаж", "Отряд", "Флот", "Клан", "Королевство", "Поселение", "Окружение", "Битва", "Настройки" };
             foreach (var name in tabNames) _tabs.Add(new TabVM(name, this));
 
             SelectTab(_tabs[0]);
@@ -423,7 +628,6 @@ namespace CrownCheat
                 _items.Add(new SkillAdderVM());
                 _items.Add(new AttributePerkResetterVM());
 
-                // НОВАЯ СЕКЦИЯ: КУЗНЕЧНОЕ ДЕЛО
                 _items.Add(new HeaderVM("Кузнечное дело"));
                 _items.Add(new OptionVM("Бесконечная выносливость", "Ваша выносливость в кузнице не заканчивается.", "Smithing_InfiniteStamina"));
                 _items.Add(new OptionVM("Крафт без материалов", "Создание и ковка оружия не требуют ресурсов.", "Smithing_NoMaterialCost"));
@@ -489,8 +693,17 @@ namespace CrownCheat
             }
             else if (tab.Name == "Клан")
             {
+                _items.Add(new HeaderVM("Возраст спутников"));
+                _items.Add(new CompanionAgeManagerVM());
+
+                _items.Add(new HeaderVM("Земли клана"));
                 _items.Add(new OptionVM("Безопасные караваны", "Враги не нападают на ваши караваны.", "Clan_CaravansSafe"));
                 _items.Add(new OptionVM("Безопасные деревни", "Враги не грабят ваши деревни.", "Clan_VillagesSafe"));
+            }
+            else if (tab.Name == "Окружение")
+            {
+                _items.Add(new HeaderVM("Задания"));
+                _items.Add(new QuestManagerVM());
             }
         }
 

@@ -12,6 +12,7 @@ namespace CrownCheat
     public class CrownCheatBehavior : CampaignBehaviorBase
     {
         private bool _wasEnemiesIgnored = false;
+        private float _caravanProtectionTimer = 0f; // Таймер для проверки караванов
 
         public override void RegisterEvents()
         {
@@ -22,6 +23,7 @@ namespace CrownCheat
 
         private void OnDailyTick()
         {
+            // Логика возраста главного героя
             if (CheatSettings.Get("Player_NoAging") && Hero.MainHero != null)
             {
                 int targetAge = CheatSettings.GetInt("Player_TargetAge", 20);
@@ -34,6 +36,7 @@ namespace CrownCheat
 
         private void OnTick(float dt)
         {
+            // 1. Логика игнорирования врагов для отряда ГГ
             bool shouldIgnore = CheatSettings.Get("Party_EnemiesIgnore");
             if (shouldIgnore != _wasEnemiesIgnored)
             {
@@ -49,6 +52,41 @@ namespace CrownCheat
                     {
                         MobileParty.MainParty.IgnoreByOtherPartiesTill(CampaignTime.Now);
                         InformationManager.DisplayMessage(new InformationMessage("Враги снова видят ваш отряд.", Colors.Red));
+                    }
+                }
+            }
+
+            // 2. Логика защиты караванов (проверяем раз в секунду)
+            _caravanProtectionTimer += dt;
+            if (_caravanProtectionTimer >= 1.0f)
+            {
+                _caravanProtectionTimer = 0f;
+                UpdateCaravansProtection();
+            }
+        }
+
+        private void UpdateCaravansProtection()
+        {
+            bool shouldProtect = CheatSettings.Get("Clan_CaravansSafe");
+
+            // Проверка, что мы находимся в кампании
+            if (Campaign.Current == null || Hero.MainHero == null) return;
+
+            // Перебираем все караваны в мире
+            foreach (MobileParty caravan in MobileParty.AllCaravanParties)
+            {
+                // Если караван не null и его владелец - наш ГГ
+                if (caravan != null && caravan.Owner == Hero.MainHero)
+                {
+                    if (shouldProtect)
+                    {
+                        // Включаем игнорирование для каравана
+                        caravan.IgnoreByOtherPartiesTill(CampaignTime.Never);
+                    }
+                    else
+                    {
+                        // Снимаем игнорирование с каравана
+                        caravan.IgnoreByOtherPartiesTill(CampaignTime.Now);
                     }
                 }
             }
