@@ -31,6 +31,9 @@ namespace CrownCheat
                 campaignStarter.AddModel(new CrownCheatPersuasionModel());
                 campaignStarter.AddModel(new CrownCheatVolunteerModel());
                 campaignStarter.AddModel(new CrownCheatTargetScoreCalculatingModel());
+                campaignStarter.AddModel(new CrownCheatBuildingConstructionModel());
+                campaignStarter.AddModel(new CrownCheatSettlementFoodModel());
+                campaignStarter.AddModel(new CrownCheatSettlementLoyaltyModel());
 
                 campaignStarter.AddBehavior(new CrownCheatBehavior());
                 InformationManager.DisplayMessage(new InformationMessage("Crown Cheat: Нажмите F11 для открытия меню.", Colors.Green));

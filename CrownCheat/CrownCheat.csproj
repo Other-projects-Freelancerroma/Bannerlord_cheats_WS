@@ -131,6 +131,8 @@
     <Compile Include="Logic\Models\CrownCheatFoodConsumptionModel.cs" />
     <Compile Include="Logic\Models\CrownCheatPartyHealingModel.cs" />
     <Compile Include="Logic\Models\CrownCheatPersuasionModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatSettlementFoodModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatSettlementLoyaltyModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSiegeEventModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSmithingModel.cs" />
     <Compile Include="Logic\Models\CrownCheatTargetScoreCalculatingModel.cs" />
