@@ -37,8 +37,10 @@ namespace CrownCheat
                     "Party_EnemiesIgnore=false\n" +
                     "Party_InstantSiegeEngines=false\n" +
                     "Party_NoEscapeLosses=false\n" +
+                    "Party_AllRecruitSlots=false\n" +
                     "Clan_CaravansSafe=false\n" +
                     "Clan_PartiesSafe=false\n" +
+                    "Clan_VillagesSafe=false\n" +
                     "Global_AlwaysPersuade=false\n"
                 );
             }

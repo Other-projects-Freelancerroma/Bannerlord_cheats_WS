@@ -7,6 +7,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
+using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
@@ -48,9 +49,11 @@ namespace CrownCheat
         [DataSourceProperty] public virtual bool IsActionButton => false;
         [DataSourceProperty] public virtual bool IsCompanionAgeManager => false;
         [DataSourceProperty] public virtual bool IsLordRelationManager => false;
+        [DataSourceProperty] public virtual bool IsTroopRecruiter => false;
         [DataSourceProperty] public virtual bool IsQuestManager => false;
         [DataSourceProperty] public virtual bool IsEnabled => true;
         [DataSourceProperty] public virtual bool IsToggle => false;
+        [DataSourceProperty] public virtual string SelectorLabel => "Член клана";
 
         public virtual void ExecuteBeginHint() { }
         public virtual void ExecuteEndHint() { }
@@ -189,15 +192,238 @@ namespace CrownCheat
         public void ExecuteSelect() => _onSelect(this);
     }
 
-    public class CompanionAgeManagerVM : ItemVM
+    public class CultureOptionVM : ViewModel
+    {
+        public CultureObject Culture { get; }
+        [DataSourceProperty] public string Name { get; }
+        private readonly Action<CultureOptionVM> _onSelect;
+
+        public CultureOptionVM(CultureObject culture, Action<CultureOptionVM> onSelect)
+        {
+            Culture = culture;
+            Name = culture.Name.ToString();
+            _onSelect = onSelect;
+        }
+
+        public void ExecuteSelect() => _onSelect(this);
+    }
+
+    public class TroopOptionVM : ViewModel
+    {
+        public CharacterObject Troop { get; }
+        [DataSourceProperty] public string Name { get; }
+        private readonly Action<TroopOptionVM> _onSelect;
+
+        public TroopOptionVM(CharacterObject troop, Action<TroopOptionVM> onSelect)
+        {
+            Troop = troop;
+            Name = $"{troop.Name} (T{troop.Tier})";
+            _onSelect = onSelect;
+        }
+
+        public void ExecuteSelect() => _onSelect(this);
+    }
+
+    public class TroopRecruiterVM : ItemVM
+    {
+        private string _selectedCultureName = "Выберите культуру";
+        private string _selectedTroopName = "Выберите война";
+        private string _countText = "1";
+        private bool _isCultureDropdownOpen;
+        private bool _isTroopDropdownOpen;
+        private CultureObject _selectedCulture;
+        private CharacterObject _selectedTroop;
+
+        [DataSourceProperty] public string SelectedCultureName { get => _selectedCultureName; set { if (_selectedCultureName != value) { _selectedCultureName = value; OnPropertyChanged(nameof(SelectedCultureName)); } } }
+        [DataSourceProperty] public string SelectedTroopName { get => _selectedTroopName; set { if (_selectedTroopName != value) { _selectedTroopName = value; OnPropertyChanged(nameof(SelectedTroopName)); } } }
+        [DataSourceProperty] public string CountText { get => _countText; set { if (_countText != value) { _countText = value; OnPropertyChanged(nameof(CountText)); } } }
+        [DataSourceProperty] public bool IsCultureDropdownOpen { get => _isCultureDropdownOpen; set { if (_isCultureDropdownOpen != value) { _isCultureDropdownOpen = value; OnPropertyChanged(nameof(IsCultureDropdownOpen)); } } }
+        [DataSourceProperty] public bool IsTroopDropdownOpen { get => _isTroopDropdownOpen; set { if (_isTroopDropdownOpen != value) { _isTroopDropdownOpen = value; OnPropertyChanged(nameof(IsTroopDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<CultureOptionVM> CultureOptions { get; set; }
+        [DataSourceProperty] public MBBindingList<TroopOptionVM> TroopOptions { get; set; }
+
+        [DataSourceProperty] public override bool IsTroopRecruiter => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public TroopRecruiterVM()
+        {
+            CultureOptions = new MBBindingList<CultureOptionVM>();
+            TroopOptions = new MBBindingList<TroopOptionVM>();
+            RefreshCultures();
+        }
+
+        public void RefreshCultures()
+        {
+            CultureOptions.Clear();
+            if (Game.Current?.ObjectManager == null) return;
+
+            var cultures = Game.Current.ObjectManager.GetObjectTypeList<CultureObject>()
+                .Where(c => c != null && c.Name != null && c.IsMainCulture && !c.IsBandit && c.BasicTroop != null && c.EliteBasicTroop != null)
+                .OrderBy(c => c.Name.ToString())
+                .ToList();
+
+            foreach (var culture in cultures)
+            {
+                CultureOptions.Add(new CultureOptionVM(culture, OnSelectCulture));
+            }
+
+            CultureObject preferred = Hero.MainHero?.Culture;
+            _selectedCulture = (preferred != null && cultures.Contains(preferred)) ? preferred : cultures.FirstOrDefault();
+
+            if (_selectedCulture != null)
+            {
+                SelectedCultureName = _selectedCulture.Name.ToString();
+            }
+            else
+            {
+                SelectedCultureName = "Нет культур";
+            }
+
+            _selectedTroop = null;
+            RefreshTroops();
+        }
+
+        public void RefreshTroops()
+        {
+            TroopOptions.Clear();
+
+            if (_selectedCulture == null)
+            {
+                _selectedTroop = null;
+                SelectedTroopName = "Нет войск";
+                return;
+            }
+
+            var troops = TroopTree(_selectedCulture.BasicTroop)
+                .Concat(TroopTree(_selectedCulture.EliteBasicTroop))
+                .Distinct()
+                .OrderBy(t => t.Tier)
+                .ThenBy(t => t.Name.ToString())
+                .ToList();
+
+            foreach (var troop in troops)
+            {
+                TroopOptions.Add(new TroopOptionVM(troop, OnSelectTroop));
+            }
+
+            if (_selectedTroop == null || !troops.Contains(_selectedTroop))
+            {
+                _selectedTroop = troops.FirstOrDefault();
+            }
+
+            SelectedTroopName = _selectedTroop != null ? $"{_selectedTroop.Name} (T{_selectedTroop.Tier})" : "Нет войск";
+        }
+
+        private static List<CharacterObject> TroopTree(CharacterObject troop)
+        {
+            List<CharacterObject> list = new List<CharacterObject>();
+            Stack<CharacterObject> stack = new Stack<CharacterObject>();
+            if (troop != null)
+            {
+                stack.Push(troop);
+            }
+
+            while (stack.Count > 0)
+            {
+                CharacterObject current = stack.Pop();
+                if (!list.Contains(current))
+                {
+                    list.Add(current);
+                    if (current.UpgradeTargets != null)
+                    {
+                        foreach (CharacterObject item in current.UpgradeTargets)
+                        {
+                            stack.Push(item);
+                        }
+                    }
+                }
+            }
+
+            return list;
+        }
+
+        private void OnSelectCulture(CultureOptionVM opt)
+        {
+            _selectedCulture = opt.Culture;
+            SelectedCultureName = opt.Name;
+            IsCultureDropdownOpen = false;
+            IsTroopDropdownOpen = false;
+            _selectedTroop = null;
+            RefreshTroops();
+        }
+
+        private void OnSelectTroop(TroopOptionVM opt)
+        {
+            _selectedTroop = opt.Troop;
+            SelectedTroopName = opt.Name;
+            IsTroopDropdownOpen = false;
+        }
+
+        public void ExecuteToggleCultureDropdown()
+        {
+            if (!IsCultureDropdownOpen)
+            {
+                IsTroopDropdownOpen = false;
+                IsCultureDropdownOpen = true;
+            }
+            else
+            {
+                IsCultureDropdownOpen = false;
+            }
+        }
+
+        public void ExecuteToggleTroopDropdown()
+        {
+            if (!IsTroopDropdownOpen)
+            {
+                IsCultureDropdownOpen = false;
+                IsTroopDropdownOpen = true;
+            }
+            else
+            {
+                IsTroopDropdownOpen = false;
+            }
+        }
+
+        public void ExecuteAddTroops()
+        {
+            if (_selectedTroop == null)
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Выберите война для найма.", Colors.Red));
+                return;
+            }
+
+            if (MobileParty.MainParty == null)
+            {
+                return;
+            }
+
+            if (!int.TryParse(CountText, out int count) || count == 0)
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Введите корректное число (например, 10).", Colors.Red));
+                return;
+            }
+
+            MobileParty.MainParty.MemberRoster.AddToCounts(_selectedTroop, count, false, 0, 0, true, -1);
+            InformationManager.DisplayMessage(new InformationMessage($"Добавлено в отряд: {count} x {_selectedTroop.Name}", Colors.Green));
+        }
+    }
+
+    public abstract class ClanHeroManagerBaseVM : ItemVM
     {
         private string _targetAgeText = "20";
-        private string _selectedCompanionName = "Выберите члена клана";
+        private string _selectedCompanionName;
         private string _currentAgeText = "";
         private string _relationInputText = "10";
         private string _currentRelationText = "";
         private bool _isDropdownOpen;
         private Hero _selectedCompanion;
+
+        private readonly Func<IEnumerable<Hero>> _sourceProvider;
+        private readonly string _emptyListText;
+        private readonly Func<Hero, bool> _extraFilter;
+        private readonly string _selectorLabel;
 
         [DataSourceProperty] public string TargetAgeText { get => _targetAgeText; set { if (_targetAgeText != value) { _targetAgeText = value; OnPropertyChanged(nameof(TargetAgeText)); } } }
         [DataSourceProperty] public string SelectedCompanionName { get => _selectedCompanionName; set { if (_selectedCompanionName != value) { _selectedCompanionName = value; OnPropertyChanged(nameof(SelectedCompanionName)); } } }
@@ -210,9 +436,15 @@ namespace CrownCheat
 
         [DataSourceProperty] public override bool IsCompanionAgeManager => true;
         [DataSourceProperty] public override bool IsOption => true;
+        [DataSourceProperty] public override string SelectorLabel => _selectorLabel;
 
-        public CompanionAgeManagerVM()
+        protected ClanHeroManagerBaseVM(Func<IEnumerable<Hero>> sourceProvider, string emptyListText, string selectorLabel, Func<Hero, bool> extraFilter = null)
         {
+            _sourceProvider = sourceProvider;
+            _emptyListText = emptyListText;
+            _selectorLabel = selectorLabel;
+            _extraFilter = extraFilter;
+            _selectedCompanionName = emptyListText;
             CompanionOptions = new MBBindingList<HeroOptionVM>();
             RefreshCompanions();
         }
@@ -220,27 +452,34 @@ namespace CrownCheat
         public void RefreshCompanions()
         {
             CompanionOptions.Clear();
-            if (Clan.PlayerClan != null)
+
+            var source = _sourceProvider?.Invoke() ?? Enumerable.Empty<Hero>();
+            var list = source
+                .Where(h => h != null && h.IsAlive && h != Hero.MainHero && !h.IsChild)
+                .Where(h => _extraFilter == null || _extraFilter(h))
+                .Distinct()
+                .OrderBy(h => h.Name.ToString())
+                .ToList();
+
+            foreach (var member in list)
             {
-                var heroes = Clan.PlayerClan.Heroes ?? Enumerable.Empty<Hero>();
-                var companions = Clan.PlayerClan.Companions ?? Enumerable.Empty<Hero>();
-
-                var clanMembers = heroes
-                    .Concat(companions)
-                    .Where(h => h != null && h.IsAlive && h != Hero.MainHero && !h.IsChild)
-                    .Distinct()
-                    .OrderBy(h => h.Name.ToString())
-                    .ToList();
-
-                foreach (var member in clanMembers)
-                {
-                    CompanionOptions.Add(new HeroOptionVM(member, OnSelectCompanion));
-                }
+                CompanionOptions.Add(new HeroOptionVM(member, OnSelectCompanion));
             }
 
-            if (CompanionOptions.Count > 0 && _selectedCompanion == null)
+            if (_selectedCompanion == null || !list.Contains(_selectedCompanion))
             {
-                OnSelectCompanion(CompanionOptions[0]);
+                _selectedCompanion = list.FirstOrDefault();
+            }
+
+            if (_selectedCompanion != null)
+            {
+                OnSelectCompanion(new HeroOptionVM(_selectedCompanion, OnSelectCompanion));
+            }
+            else
+            {
+                SelectedCompanionName = _emptyListText;
+                CurrentAgeText = "";
+                CurrentRelationText = "";
             }
         }
 
@@ -310,6 +549,42 @@ namespace CrownCheat
             {
                 InformationManager.DisplayMessage(new InformationMessage("Введите корректное целое число (например, 50 или -43).", Colors.Red));
             }
+        }
+    }
+
+    public class FamilyManagerVM : ClanHeroManagerBaseVM
+    {
+        public FamilyManagerVM()
+            : base(
+                () => Clan.PlayerClan?.Heroes,
+                "Нет членов семьи",
+                "Член семьи",
+                h =>
+                {
+                    var companions = Clan.PlayerClan?.Companions;
+                    bool isCompanion = h.IsWanderer || (companions != null && companions.Contains(h));
+                    return !isCompanion;
+                })
+        {
+        }
+    }
+
+    public class CompanionAgeManagerVM : ClanHeroManagerBaseVM
+    {
+        public CompanionAgeManagerVM()
+            : base(
+                () => Clan.PlayerClan?.Companions,
+                "Нет спутников",
+                "Спутник",
+                h =>
+                {
+                    if (Hero.MainHero == null) return true;
+                    if (h == Hero.MainHero.Spouse || h == Hero.MainHero.Father || h == Hero.MainHero.Mother) return false;
+                    if (Hero.MainHero.Children != null && Hero.MainHero.Children.Contains(h)) return false;
+                    if (Hero.MainHero.Siblings != null && Hero.MainHero.Siblings.Contains(h)) return false;
+                    return true;
+                })
+        {
         }
     }
 
@@ -878,19 +1153,28 @@ namespace CrownCheat
             }
             else if (tab.Name == "Отряд")
             {
+                _items.Add(new HeaderVM("Найм войск"));
+                _items.Add(new TroopRecruiterVM());
+
+                _items.Add(new HeaderVM("Отряд"));
                 _items.Add(new OptionVM("Без расхода еды", "Ваш отряд не потребляет еду.", "Party_NoFoodConsumption"));
                 _items.Add(new OptionVM("Враги игнорируют", "Вражеские отряды не нападают на вас на карте.", "Party_EnemiesIgnore"));
                 _items.Add(new OptionVM("Мгновенные осадные орудия", "Осадные орудия строятся моментально.", "Party_InstantSiegeEngines"));
                 _items.Add(new OptionVM("Без потерь при побеге", "Вы не теряете людей при отступлении от врага, прорыве из осады или побеге.", "Party_NoEscapeLosses"));
+                _items.Add(new OptionVM("Все места для найма", "Вы можете нанять каждого добровольца у знатного независимо от ваших отношений с ним.", "Party_AllRecruitSlots"));
             }
             else if (tab.Name == "Клан")
             {
-                _items.Add(new HeaderVM("Члены клана"));
+                _items.Add(new HeaderVM("Члены семьи"));
+                _items.Add(new FamilyManagerVM());
+
+                _items.Add(new HeaderVM("Спутники"));
                 _items.Add(new CompanionAgeManagerVM());
 
                 _items.Add(new HeaderVM("Отряды и земли клана"));
                 _items.Add(new OptionVM("Безопасные отряды клана", "Враги не нападают на отряды под командованием ваших компаньонов и членов клана.", "Clan_PartiesSafe"));
                 _items.Add(new OptionVM("Безопасные караваны", "Враги не нападают на ваши караваны.", "Clan_CaravansSafe"));
+                _items.Add(new OptionVM("Безопасные деревни", "Враги не грабят ваши деревни.", "Clan_VillagesSafe"));
             }
             else if (tab.Name == "Окружение")
             {
