@@ -1,7 +1,6 @@
 ﻿using Helpers;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using TaleWorlds.CampaignSystem;
@@ -414,257 +413,147 @@ namespace CrownCheat
         }
     }
 
-    public class BuildingSpeedManagerVM : ItemVM
+    // Базовый класс для ползунков поселений (0..MaxValue) в стиле Kandro
+    public abstract class SettlementSliderBaseVM : ItemVM
     {
-        private const string SettingKey = CrownCheatBuildingConstructionModel.SettingKey;
-        private string _inputText = "1";
-        private string _currentStatusText = "(Нативная скорость ×1)";
-        private readonly string _description =
-            "Множитель скорости строительства для городов и замков вашего клана:\n" +
-            "• 1 — обычная скорость\n" +
-            "• 10 — в 10 раз быстрее\n" +
-            "• 0.5 — в 2 раза медленнее\n" +
-            "• 0 — остановить строительство\n" +
-            "• 1000 и выше — почти мгновенное строительство";
+        protected readonly string SettingKey;
+        protected readonly int MaxValue;
+        private float _value;
+
+        [DataSourceProperty]
+        public float Value
+        {
+            get => _value;
+            set
+            {
+                float clamped = (float)Math.Round(Math.Max(0f, Math.Min(MaxValue, value)));
+                if (Math.Abs(_value - clamped) > 0.001f)
+                {
+                    _value = clamped;
+                    OnPropertyChanged(nameof(Value));
+                    OnPropertyChanged(nameof(InputText));
+                    OnPropertyChanged(nameof(StatusText));
+                    CheatSettings.SetInt(SettingKey, (int)clamped);
+                }
+            }
+        }
+
+        [DataSourceProperty] public float Min => 0f;
+        [DataSourceProperty] public float Max => MaxValue;
+        [DataSourceProperty] public bool IsDiscrete => true;
 
         [DataSourceProperty]
         public string InputText
         {
-            get => _inputText;
-            set { if (_inputText != value) { _inputText = value; OnPropertyChanged(nameof(InputText)); } }
+            get => ((int)Math.Round(_value)).ToString();
+            set
+            {
+                if (int.TryParse(value, out int parsed))
+                {
+                    Value = parsed;
+                }
+                else
+                {
+                    OnPropertyChanged(nameof(InputText));
+                }
+            }
         }
 
-        [DataSourceProperty]
-        public string CurrentStatusText
+        [DataSourceProperty] public abstract string StatusText { get; }
+        [DataSourceProperty] public virtual string HintText => "";
+
+        protected SettlementSliderBaseVM(string settingKey, int maxValue)
         {
-            get => _currentStatusText;
-            set { if (_currentStatusText != value) { _currentStatusText = value; OnPropertyChanged(nameof(CurrentStatusText)); } }
+            SettingKey = settingKey;
+            MaxValue = maxValue;
+            int stored = CheatSettings.GetInt(SettingKey, 0);
+            stored = Math.Max(0, Math.Min(MaxValue, stored));
+            _value = stored;
         }
+
+        public override void ExecuteBeginHint()
+        {
+            if (!string.IsNullOrEmpty(HintText))
+                InformationManager.ShowTooltip(typeof(string), HintText);
+        }
+
+        public override void ExecuteEndHint() => InformationManager.HideTooltip();
+    }
+
+    public class BuildingSpeedManagerVM : SettlementSliderBaseVM
+    {
+        public BuildingSpeedManagerVM() : base(CrownCheatBuildingConstructionModel.SettingKey, 50) { }
 
         [DataSourceProperty] public override bool IsBuildingSpeedManager => true;
         [DataSourceProperty] public override bool IsOption => true;
 
-        public BuildingSpeedManagerVM()
+        [DataSourceProperty]
+        public override string StatusText
         {
-            int stored = CheatSettings.GetInt(SettingKey, 100);
-            float val = stored / 100f;
-            _inputText = val.ToString("0.##", CultureInfo.InvariantCulture);
-            UpdateStatus();
-        }
-
-        public void UpdateStatus()
-        {
-            int stored = CheatSettings.GetInt(SettingKey, 100);
-            float val = stored / 100f;
-            if (Math.Abs(val - 1f) < 0.005f)
+            get
             {
-                CurrentStatusText = "(Нативная скорость ×1)";
-            }
-            else if (val < 0.005f)
-            {
-                CurrentStatusText = "(Строительство остановлено ×0)";
-            }
-            else if (val >= 1000f)
-            {
-                CurrentStatusText = $"(Почти мгновенно: ×{val:0.##})";
-            }
-            else
-            {
-                CurrentStatusText = $"(Применено: ×{val:0.##})";
+                int v = (int)Math.Round(Value);
+                return v <= 0 ? "Нативная" : $"x{v}";
             }
         }
 
-        public void ExecuteApply()
-        {
-            string raw = (InputText ?? "").Trim().Replace(',', '.');
-            if (float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
-            {
-                value = Math.Max(0f, Math.Min(100000f, value));
-                InputText = value.ToString("0.##", CultureInfo.InvariantCulture);
-                CheatSettings.SetInt(SettingKey, (int)Math.Round(value * 100f));
-                UpdateStatus();
-                InformationManager.DisplayMessage(new InformationMessage($"Скорость строительства изменена: ×{value:0.##} (для поселений клана).", Colors.Green));
-            }
-            else
-            {
-                InformationManager.DisplayMessage(new InformationMessage("Введите число (например, 1, 10, 0.5 или 1000).", Colors.Red));
-            }
-        }
-
-        public void ExecuteReset()
-        {
-            InputText = "1";
-            CheatSettings.SetInt(SettingKey, 100);
-            UpdateStatus();
-            InformationManager.DisplayMessage(new InformationMessage("Скорость строительства сброшена к нативной (×1).", Colors.Green));
-        }
-
-        public override void ExecuteBeginHint() => InformationManager.ShowTooltip(typeof(string), _description);
-        public override void ExecuteEndHint() => InformationManager.HideTooltip();
+        [DataSourceProperty]
+        public override string HintText =>
+            "Скорость строительства для городов и замков вашего клана:\n" +
+            "• 0 — нативная скорость (x1)\n" +
+            "• 10 — в 10 раз быстрее (x10)\n" +
+            "• 50 — максимальная скорость (x50)\n" +
+            "Отрицательные значения отключены, чтобы игра не вылетала.";
     }
 
-    public class SettlementFoodManagerVM : ItemVM
+    public class SettlementFoodManagerVM : SettlementSliderBaseVM
     {
-        private const string SettingKey = CrownCheatSettlementFoodModel.SettingKey;
-        private string _inputText = "0";
-        private string _currentStatusText = "(Нативное потребление)";
-        private readonly string _description =
-            "Прибавка или убавка продовольствия в день для городов и замков вашего клана:\n" +
-            "• 0 — обычное потребление\n" +
-            "• +10 — +10 еды в день\n" +
-            "• +100 — +100 еды в день\n" +
-            "• +1000 — практически бесконечный запас\n" +
-            "• -10 — -10 еды в день (ускоренный расход)";
-
-        [DataSourceProperty]
-        public string InputText
-        {
-            get => _inputText;
-            set { if (_inputText != value) { _inputText = value; OnPropertyChanged(nameof(InputText)); } }
-        }
-
-        [DataSourceProperty]
-        public string CurrentStatusText
-        {
-            get => _currentStatusText;
-            set { if (_currentStatusText != value) { _currentStatusText = value; OnPropertyChanged(nameof(CurrentStatusText)); } }
-        }
+        public SettlementFoodManagerVM() : base(CrownCheatSettlementFoodModel.SettingKey, 50) { }
 
         [DataSourceProperty] public override bool IsSettlementFoodManager => true;
         [DataSourceProperty] public override bool IsOption => true;
 
-        public SettlementFoodManagerVM()
+        [DataSourceProperty]
+        public override string StatusText
         {
-            _inputText = CheatSettings.GetInt(SettingKey, 0).ToString();
-            UpdateStatus();
-        }
-
-        public void UpdateStatus()
-        {
-            int val = CheatSettings.GetInt(SettingKey, 0);
-            if (val == 0)
+            get
             {
-                CurrentStatusText = "(Нативное потребление)";
-            }
-            else if (val > 0)
-            {
-                CurrentStatusText = $"(Применено: +{val} в день)";
-            }
-            else
-            {
-                CurrentStatusText = $"(Применено: {val} в день)";
+                int v = (int)Math.Round(Value);
+                return v <= 0 ? "Откл." : $"+{v}";
             }
         }
 
-        public void ExecuteApply()
-        {
-            string raw = (InputText ?? "").Trim();
-            if (int.TryParse(raw, out int value))
-            {
-                value = Math.Max(-10000, Math.Min(10000, value));
-                InputText = value.ToString();
-                CheatSettings.SetInt(SettingKey, value);
-                UpdateStatus();
-                InformationManager.DisplayMessage(new InformationMessage($"Продовольствие в день изменено на {(value > 0 ? "+" : "")}{value} (для поселений клана).", Colors.Green));
-            }
-            else
-            {
-                InformationManager.DisplayMessage(new InformationMessage("Введите целое число (например, 0, 50 или -20).", Colors.Red));
-            }
-        }
-
-        public void ExecuteReset()
-        {
-            InputText = "0";
-            CheatSettings.SetInt(SettingKey, 0);
-            UpdateStatus();
-            InformationManager.DisplayMessage(new InformationMessage("Продовольствие в день сброшено к нативному.", Colors.Green));
-        }
-
-        public override void ExecuteBeginHint() => InformationManager.ShowTooltip(typeof(string), _description);
-        public override void ExecuteEndHint() => InformationManager.HideTooltip();
+        [DataSourceProperty]
+        public override string HintText =>
+            "Дополнительное продовольствие в день для поселений клана:\n" +
+            "• 0 — отключено (нативное потребление)\n" +
+            "• +10 — +10 еды в день\n" +
+            "• +50 — максимум (+50 еды в день)";
     }
 
-    public class SettlementLoyaltyManagerVM : ItemVM
+    public class SettlementLoyaltyManagerVM : SettlementSliderBaseVM
     {
-        private const string SettingKey = CrownCheatSettlementLoyaltyModel.SettingKey;
-        private string _inputText = "0";
-        private string _currentStatusText = "(Нативная верность)";
-        private readonly string _description =
-            "Прибавка или убавка верности в день для городов и замков вашего клана:\n" +
-            "• 0 — обычная верность\n" +
-            "• +10 — +10 верности в день\n" +
-            "• +100 — быстрый рост до максимума\n" +
-            "• +1000 — мгновенная стабилизация\n" +
-            "• -10 — -10 верности в день (ускоренное падение)";
-
-        [DataSourceProperty]
-        public string InputText
-        {
-            get => _inputText;
-            set { if (_inputText != value) { _inputText = value; OnPropertyChanged(nameof(InputText)); } }
-        }
-
-        [DataSourceProperty]
-        public string CurrentStatusText
-        {
-            get => _currentStatusText;
-            set { if (_currentStatusText != value) { _currentStatusText = value; OnPropertyChanged(nameof(CurrentStatusText)); } }
-        }
+        public SettlementLoyaltyManagerVM() : base(CrownCheatSettlementLoyaltyModel.SettingKey, 50) { }
 
         [DataSourceProperty] public override bool IsSettlementLoyaltyManager => true;
         [DataSourceProperty] public override bool IsOption => true;
 
-        public SettlementLoyaltyManagerVM()
+        [DataSourceProperty]
+        public override string StatusText
         {
-            _inputText = CheatSettings.GetInt(SettingKey, 0).ToString();
-            UpdateStatus();
-        }
-
-        public void UpdateStatus()
-        {
-            int val = CheatSettings.GetInt(SettingKey, 0);
-            if (val == 0)
+            get
             {
-                CurrentStatusText = "(Нативная верность)";
-            }
-            else if (val > 0)
-            {
-                CurrentStatusText = $"(Применено: +{val} в день)";
-            }
-            else
-            {
-                CurrentStatusText = $"(Применено: {val} в день)";
+                int v = (int)Math.Round(Value);
+                return v <= 0 ? "Откл." : $"+{v}";
             }
         }
 
-        public void ExecuteApply()
-        {
-            string raw = (InputText ?? "").Trim();
-            if (int.TryParse(raw, out int value))
-            {
-                value = Math.Max(-10000, Math.Min(10000, value));
-                InputText = value.ToString();
-                CheatSettings.SetInt(SettingKey, value);
-                UpdateStatus();
-                InformationManager.DisplayMessage(new InformationMessage($"Верность в день изменена на {(value > 0 ? "+" : "")}{value} (для поселений клана).", Colors.Green));
-            }
-            else
-            {
-                InformationManager.DisplayMessage(new InformationMessage("Введите целое число (например, 0, 50 или -20).", Colors.Red));
-            }
-        }
-
-        public void ExecuteReset()
-        {
-            InputText = "0";
-            CheatSettings.SetInt(SettingKey, 0);
-            UpdateStatus();
-            InformationManager.DisplayMessage(new InformationMessage("Верность в день сброшена к нативной.", Colors.Green));
-        }
-
-        public override void ExecuteBeginHint() => InformationManager.ShowTooltip(typeof(string), _description);
-        public override void ExecuteEndHint() => InformationManager.HideTooltip();
+        [DataSourceProperty]
+        public override string HintText =>
+            "Дополнительная верность в день для поселений клана:\n" +
+            "• 0 — отключено (нативная верность)\n" +
+            "• +10 — +10 верности в день\n" +
+            "• +50 — максимум (+50 верности в день)";
     }
 
     public abstract class ClanHeroManagerBaseVM : ItemVM

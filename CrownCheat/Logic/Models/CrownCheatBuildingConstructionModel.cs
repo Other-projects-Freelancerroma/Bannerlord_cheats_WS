@@ -9,7 +9,7 @@ namespace CrownCheat
 {
     public class CrownCheatBuildingConstructionModel : DefaultBuildingConstructionModel
     {
-        public const string SettingKey = "Clan_ConstructionMultiplierX100";
+        public const string SettingKey = "Clan_ConstructionSlider";
 
         private static bool IsPlayerTown(Town town)
         {
@@ -18,11 +18,10 @@ namespace CrownCheat
 
         private static float GetMultiplier()
         {
-            int stored = CheatSettings.GetInt(SettingKey, 100);
-            float multiplier = stored / 100f;
-            if (multiplier < 0f) multiplier = 0f;
-            if (multiplier > 100000f) multiplier = 100000f;
-            return multiplier;
+            int stored = CheatSettings.GetInt(SettingKey, 0);
+            if (stored <= 0) return 1f; // 0 = нативная скорость
+            if (stored > 50) stored = 50;
+            return stored;
         }
 
         public override ExplainedNumber CalculateDailyConstructionPower(Town town, bool includeDescriptions = false)
@@ -32,7 +31,6 @@ namespace CrownCheat
 
             if (Math.Abs(multiplier - 1f) > 0.001f && IsPlayerTown(town))
             {
-                // AddFactor принимает долю: 0.5f = +50%, -1f = 0 (полная остановка)
                 result.AddFactor(multiplier - 1f, new TextObject("{=crown_cheat_constr}Чит скорости строительства"));
             }
 

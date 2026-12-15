@@ -1,4 +1,5 @@
-﻿using TaleWorlds.CampaignSystem;
+﻿using System;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
@@ -19,6 +20,7 @@ namespace CrownCheat
         {
             ExplainedNumber result = base.CalculateTownFoodStocksChange(town, includeMarketStocks, includeDescriptions);
             int extra = CheatSettings.GetInt(SettingKey, 0);
+            extra = Math.Max(0, Math.Min(50, extra));
 
             if (extra != 0 && IsPlayerTown(town))
             {
