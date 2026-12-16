@@ -53,6 +53,9 @@ namespace CrownCheat
         [DataSourceProperty] public virtual bool IsBuildingSpeedManager => false;
         [DataSourceProperty] public virtual bool IsSettlementFoodManager => false;
         [DataSourceProperty] public virtual bool IsSettlementLoyaltyManager => false;
+        [DataSourceProperty] public virtual bool IsSettlementSecurityManager => false;
+        [DataSourceProperty] public virtual bool IsSettlementProsperityManager => false;
+        [DataSourceProperty] public virtual bool IsSettlementMilitiaManager => false;
         [DataSourceProperty] public virtual bool IsQuestManager => false;
         [DataSourceProperty] public virtual bool IsEnabled => true;
         [DataSourceProperty] public virtual bool IsToggle => false;
@@ -554,6 +557,82 @@ namespace CrownCheat
             "• 0 — отключено (нативная верность)\n" +
             "• +10 — +10 верности в день\n" +
             "• +50 — максимум (+50 верности в день)";
+    }
+
+    public class SettlementSecurityManagerVM : SettlementSliderBaseVM
+    {
+        public SettlementSecurityManagerVM() : base(CrownCheatSettlementSecurityModel.SettingKey, 50) { }
+
+        [DataSourceProperty] public override bool IsSettlementSecurityManager => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        [DataSourceProperty]
+        public override string StatusText
+        {
+            get
+            {
+                int v = (int)Math.Round(Value);
+                return v <= 0 ? "Откл." : $"+{v}";
+            }
+        }
+
+        [DataSourceProperty]
+        public override string HintText =>
+            "Дополнительная безопасность в день для городов и замков вашего клана:\n" +
+            "• 0 — отключено (нативная безопасность)\n" +
+            "• +10 — +10 безопасности в день\n" +
+            "• +50 — максимум (+50 безопасности в день)";
+    }
+
+    public class SettlementProsperityManagerVM : SettlementSliderBaseVM
+    {
+        public SettlementProsperityManagerVM() : base(CrownCheatSettlementProsperityModel.SettingKey, 50) { }
+
+        [DataSourceProperty] public override bool IsSettlementProsperityManager => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        [DataSourceProperty]
+        public override string StatusText
+        {
+            get
+            {
+                int v = (int)Math.Round(Value);
+                return v <= 0 ? "Откл." : $"+{v}";
+            }
+        }
+
+        [DataSourceProperty]
+        public override string HintText =>
+            "Дополнительное благополучие в день для поселений вашего клана:\n" +
+            "• 0 — отключено (нативное благополучие)\n" +
+            "• +10 — +10 процветания городам и +2 очага деревням\n" +
+            "• +50 — максимум (+50 городам и +10 очага деревням)\n" +
+            "Деревни получают 1/5 от значения для сохранения баланса экономики.";
+    }
+
+    public class SettlementMilitiaManagerVM : SettlementSliderBaseVM
+    {
+        public SettlementMilitiaManagerVM() : base(CrownCheatSettlementMilitiaModel.SettingKey, 50) { }
+
+        [DataSourceProperty] public override bool IsSettlementMilitiaManager => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        [DataSourceProperty]
+        public override string StatusText
+        {
+            get
+            {
+                int v = (int)Math.Round(Value);
+                return v <= 0 ? "Откл." : $"+{v}";
+            }
+        }
+
+        [DataSourceProperty]
+        public override string HintText =>
+            "Дополнительное ополчение в день для поселений вашего клана:\n" +
+            "• 0 — отключено (нативное ополчение)\n" +
+            "• +10 — +10 ополчения в день\n" +
+            "• +50 — максимум (+50 ополчения в день)";
     }
 
     public abstract class ClanHeroManagerBaseVM : ItemVM
@@ -1326,6 +1405,9 @@ namespace CrownCheat
                 _items.Add(new BuildingSpeedManagerVM());
                 _items.Add(new SettlementFoodManagerVM());
                 _items.Add(new SettlementLoyaltyManagerVM());
+                _items.Add(new SettlementSecurityManagerVM());
+                _items.Add(new SettlementProsperityManagerVM());
+                _items.Add(new SettlementMilitiaManagerVM());
             }
             else if (tab.Name == "Окружение")
             {
