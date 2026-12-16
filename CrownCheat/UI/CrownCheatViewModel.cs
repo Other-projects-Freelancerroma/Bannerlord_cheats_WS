@@ -8,6 +8,7 @@ using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
@@ -60,6 +61,7 @@ namespace CrownCheat
         [DataSourceProperty] public virtual bool IsSettlementTaxManager => false;
         [DataSourceProperty] public virtual bool IsQuestManager => false;
         [DataSourceProperty] public virtual bool IsCrimeManager => false;
+        [DataSourceProperty] public virtual bool IsSettlementTransfer => false;
         [DataSourceProperty] public virtual bool IsEnabled => true;
         [DataSourceProperty] public virtual bool IsToggle => false;
         [DataSourceProperty] public virtual string SelectorLabel => "Член клана";
@@ -185,7 +187,6 @@ namespace CrownCheat
         }
     }
 
-    // Управление авторитетом преступника
     public class CrimeManagerVM : ItemVM
     {
         private string _currentCrimeText = "(Текущее: 0)";
@@ -291,7 +292,410 @@ namespace CrownCheat
         public void ExecuteSelect() => _onSelect(this);
     }
 
-    // НОВОЕ: Найм странников (спутников) по образцу Kandro + поиск как в LordRelationManagerVM
+    public class SettlementOptionVM : ViewModel
+    {
+        public Settlement Settlement { get; }
+        [DataSourceProperty] public string Name { get; }
+        private readonly Action<SettlementOptionVM> _onSelect;
+
+        public SettlementOptionVM(Settlement settlement, Action<SettlementOptionVM> onSelect, string displayName = null)
+        {
+            Settlement = settlement;
+            Name = displayName ?? settlement.Name.ToString();
+            _onSelect = onSelect;
+        }
+
+        public void ExecuteSelect() => _onSelect(this);
+    }
+
+    public class KingdomOptionVM : ViewModel
+    {
+        public Kingdom Kingdom { get; }
+        [DataSourceProperty] public string Name { get; }
+        private readonly Action<KingdomOptionVM> _onSelect;
+
+        public KingdomOptionVM(Kingdom kingdom, Action<KingdomOptionVM> onSelect)
+        {
+            Kingdom = kingdom;
+            Name = kingdom.Name.ToString();
+            _onSelect = onSelect;
+        }
+
+        public void ExecuteSelect() => _onSelect(this);
+    }
+
+    public class ClanOptionVM : ViewModel
+    {
+        public Clan Clan { get; }
+        [DataSourceProperty] public string Name { get; }
+        private readonly Action<ClanOptionVM> _onSelect;
+
+        public ClanOptionVM(Clan clan, Action<ClanOptionVM> onSelect)
+        {
+            Clan = clan;
+            Name = GetClanLabel(clan);
+            _onSelect = onSelect;
+        }
+
+        public static string GetClanLabel(Clan clan)
+        {
+            if (clan == null) return "";
+            string name = clan.Name.ToString();
+            if (clan.Kingdom != null && clan.Kingdom.RulingClan == clan)
+                name += " (Король)";
+            return name;
+        }
+
+        public void ExecuteSelect() => _onSelect(this);
+    }
+
+    // Передача поселений (городов и замков) кланам королевств (через главу клана)
+    public class SettlementTransferVM : ItemVM
+    {
+        private string _searchText = "";
+        private string _selectedSettlementName = "Выберите поселение";
+        private string _settlementCountText = "0 / 0";
+        private bool _isSettlementDropdownOpen;
+        private Settlement _selectedSettlement;
+        private List<Settlement> _allSettlements = new List<Settlement>();
+
+        private string _selectedKingdomName = "Выберите королевство";
+        private string _kingdomCountText = "0 / 0";
+        private bool _isKingdomDropdownOpen;
+        private Kingdom _selectedKingdom;
+        private List<Kingdom> _allKingdoms = new List<Kingdom>();
+
+        private string _selectedClanName = "Выберите клан";
+        private string _clanCountText = "0 / 0";
+        private bool _isClanDropdownOpen;
+        private Clan _selectedClan;
+        private List<Clan> _allClans = new List<Clan>();
+
+        [DataSourceProperty]
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                if (_searchText != value)
+                {
+                    _searchText = value ?? "";
+                    OnPropertyChanged(nameof(SearchText));
+                    RefreshSettlements(true);
+                }
+            }
+        }
+
+        [DataSourceProperty] public string SelectedSettlementName { get => _selectedSettlementName; set { if (_selectedSettlementName != value) { _selectedSettlementName = value; OnPropertyChanged(nameof(SelectedSettlementName)); } } }
+        [DataSourceProperty] public string SettlementCountText { get => _settlementCountText; set { if (_settlementCountText != value) { _settlementCountText = value; OnPropertyChanged(nameof(SettlementCountText)); } } }
+        [DataSourceProperty] public bool IsSettlementDropdownOpen { get => _isSettlementDropdownOpen; set { if (_isSettlementDropdownOpen != value) { _isSettlementDropdownOpen = value; OnPropertyChanged(nameof(IsSettlementDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<SettlementOptionVM> SettlementOptions { get; set; }
+
+        [DataSourceProperty] public string SelectedKingdomName { get => _selectedKingdomName; set { if (_selectedKingdomName != value) { _selectedKingdomName = value; OnPropertyChanged(nameof(SelectedKingdomName)); } } }
+        [DataSourceProperty] public string KingdomCountText { get => _kingdomCountText; set { if (_kingdomCountText != value) { _kingdomCountText = value; OnPropertyChanged(nameof(KingdomCountText)); } } }
+        [DataSourceProperty] public bool IsKingdomDropdownOpen { get => _isKingdomDropdownOpen; set { if (_isKingdomDropdownOpen != value) { _isKingdomDropdownOpen = value; OnPropertyChanged(nameof(IsKingdomDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<KingdomOptionVM> KingdomOptions { get; set; }
+
+        [DataSourceProperty] public string SelectedClanName { get => _selectedClanName; set { if (_selectedClanName != value) { _selectedClanName = value; OnPropertyChanged(nameof(SelectedClanName)); } } }
+        [DataSourceProperty] public string ClanCountText { get => _clanCountText; set { if (_clanCountText != value) { _clanCountText = value; OnPropertyChanged(nameof(ClanCountText)); } } }
+        [DataSourceProperty] public bool IsClanDropdownOpen { get => _isClanDropdownOpen; set { if (_isClanDropdownOpen != value) { _isClanDropdownOpen = value; OnPropertyChanged(nameof(IsClanDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<ClanOptionVM> ClanOptions { get; set; }
+
+        [DataSourceProperty] public override bool IsSettlementTransfer => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public SettlementTransferVM()
+        {
+            _name = "Передача поселения";
+            SettlementOptions = new MBBindingList<SettlementOptionVM>();
+            KingdomOptions = new MBBindingList<KingdomOptionVM>();
+            ClanOptions = new MBBindingList<ClanOptionVM>();
+
+            RefreshKingdoms(false);
+            RefreshSettlements(false);
+        }
+
+        // --- Поселения (только города и замки) ---
+        public void RefreshSettlements(bool openDropdown)
+        {
+            if (Campaign.Current == null) return;
+
+            _allSettlements = Settlement.All
+                .Where(s => s != null && (s.IsTown || s.IsCastle))
+                .OrderBy(s => s.Name.ToString())
+                .ToList();
+
+            IEnumerable<Settlement> filtered = _allSettlements;
+            string query = _searchText?.Trim();
+            if (!string.IsNullOrEmpty(query))
+            {
+                filtered = filtered.Where(s => s.Name.ToString().IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+
+            var list = filtered.ToList();
+
+            SettlementOptions.Clear();
+            foreach (var s in list)
+            {
+                SettlementOptions.Add(new SettlementOptionVM(s, OnSelectSettlement, s.Name.ToString()));
+            }
+
+            if (_selectedSettlement == null || !list.Contains(_selectedSettlement))
+            {
+                _selectedSettlement = list.FirstOrDefault();
+            }
+
+            UpdateSettlementDisplay(list);
+
+            if (openDropdown && list.Count > 0)
+            {
+                IsSettlementDropdownOpen = true;
+            }
+        }
+
+        private void UpdateSettlementDisplay(List<Settlement> currentList)
+        {
+            if (_selectedSettlement != null)
+            {
+                SelectedSettlementName = _selectedSettlement.Name.ToString();
+                int idx = -1;
+                for (int i = 0; i < currentList.Count; i++)
+                {
+                    if (currentList[i] == _selectedSettlement) { idx = i; break; }
+                }
+                SettlementCountText = $"{(idx >= 0 ? idx + 1 : 0)} / {currentList.Count}";
+            }
+            else
+            {
+                SelectedSettlementName = _allSettlements.Count == 0 ? "Нет поселений" : "Не найдено";
+                SettlementCountText = $"0 / {currentList.Count}";
+            }
+        }
+
+        private void OnSelectSettlement(SettlementOptionVM opt)
+        {
+            _selectedSettlement = opt.Settlement;
+            IsSettlementDropdownOpen = false;
+
+            var list = SettlementOptions.Select(x => x.Settlement).ToList();
+            UpdateSettlementDisplay(list);
+            OnPropertyChanged(nameof(IsSettlementDropdownOpen));
+        }
+
+        public void ExecuteToggleSettlementDropdown()
+        {
+            if (!IsSettlementDropdownOpen)
+            {
+                IsKingdomDropdownOpen = false;
+                IsClanDropdownOpen = false;
+                RefreshSettlements(true);
+            }
+            else
+            {
+                IsSettlementDropdownOpen = false;
+            }
+            OnPropertyChanged(nameof(IsSettlementDropdownOpen));
+        }
+
+        // --- Королевства ---
+        public void RefreshKingdoms(bool openDropdown)
+        {
+            if (Campaign.Current == null) return;
+
+            _allKingdoms = Kingdom.All
+                .Where(k => k != null && !k.IsEliminated)
+                .OrderBy(k => k.Name.ToString())
+                .ToList();
+
+            KingdomOptions.Clear();
+            foreach (var k in _allKingdoms)
+            {
+                KingdomOptions.Add(new KingdomOptionVM(k, OnSelectKingdom));
+            }
+
+            if (_selectedKingdom == null || !_allKingdoms.Contains(_selectedKingdom))
+            {
+                _selectedKingdom = _allKingdoms.FirstOrDefault();
+            }
+
+            UpdateKingdomDisplay();
+
+            if (openDropdown && _allKingdoms.Count > 0)
+            {
+                IsKingdomDropdownOpen = true;
+            }
+
+            RefreshClans(false);
+        }
+
+        private void UpdateKingdomDisplay()
+        {
+            if (_selectedKingdom != null)
+            {
+                SelectedKingdomName = _selectedKingdom.Name.ToString();
+                int idx = _allKingdoms.IndexOf(_selectedKingdom);
+                KingdomCountText = $"{(idx >= 0 ? idx + 1 : 0)} / {_allKingdoms.Count}";
+            }
+            else
+            {
+                SelectedKingdomName = "Нет королевств";
+                KingdomCountText = "0 / 0";
+            }
+        }
+
+        private void OnSelectKingdom(KingdomOptionVM opt)
+        {
+            _selectedKingdom = opt.Kingdom;
+            IsKingdomDropdownOpen = false;
+            IsClanDropdownOpen = false;
+
+            UpdateKingdomDisplay();
+            RefreshClans(false);
+            OnPropertyChanged(nameof(IsKingdomDropdownOpen));
+        }
+
+        public void ExecuteToggleKingdomDropdown()
+        {
+            if (!IsKingdomDropdownOpen)
+            {
+                IsSettlementDropdownOpen = false;
+                IsClanDropdownOpen = false;
+                RefreshKingdoms(true);
+            }
+            else
+            {
+                IsKingdomDropdownOpen = false;
+            }
+            OnPropertyChanged(nameof(IsKingdomDropdownOpen));
+        }
+
+        // --- Кланы выбранного королевства ---
+        public void RefreshClans(bool openDropdown)
+        {
+            if (Campaign.Current == null) return;
+
+            if (_selectedKingdom == null)
+            {
+                _allClans.Clear();
+                ClanOptions.Clear();
+                _selectedClan = null;
+                SelectedClanName = "Выберите королевство";
+                ClanCountText = "0 / 0";
+                return;
+            }
+
+            _allClans = Clan.All
+                .Where(c => c != null
+                            && c.Kingdom == _selectedKingdom
+                            && !c.IsBanditFaction
+                            && !c.IsUnderMercenaryService)
+                .OrderBy(c => c.Name.ToString())
+                .ToList();
+
+            ClanOptions.Clear();
+            foreach (var c in _allClans)
+            {
+                ClanOptions.Add(new ClanOptionVM(c, OnSelectClan));
+            }
+
+            if (_selectedClan == null || !_allClans.Contains(_selectedClan))
+            {
+                _selectedClan = _allClans.FirstOrDefault();
+            }
+
+            UpdateClanDisplay();
+
+            if (openDropdown && _allClans.Count > 0)
+            {
+                IsClanDropdownOpen = true;
+            }
+        }
+
+        private void UpdateClanDisplay()
+        {
+            if (_selectedClan != null)
+            {
+                SelectedClanName = ClanOptionVM.GetClanLabel(_selectedClan);
+                int idx = _allClans.IndexOf(_selectedClan);
+                ClanCountText = $"{(idx >= 0 ? idx + 1 : 0)} / {_allClans.Count}";
+            }
+            else
+            {
+                SelectedClanName = _allClans.Count == 0 ? "Нет кланов" : "Не найдено";
+                ClanCountText = $"0 / {_allClans.Count}";
+            }
+        }
+
+        private void OnSelectClan(ClanOptionVM opt)
+        {
+            _selectedClan = opt.Clan;
+            IsClanDropdownOpen = false;
+
+            UpdateClanDisplay();
+            OnPropertyChanged(nameof(IsClanDropdownOpen));
+        }
+
+        public void ExecuteToggleClanDropdown()
+        {
+            if (!IsClanDropdownOpen)
+            {
+                IsSettlementDropdownOpen = false;
+                IsKingdomDropdownOpen = false;
+                RefreshClans(true);
+            }
+            else
+            {
+                IsClanDropdownOpen = false;
+            }
+            OnPropertyChanged(nameof(IsClanDropdownOpen));
+        }
+
+        public void ExecuteTransferSettlement()
+        {
+            if (_selectedSettlement == null)
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Выберите поселение (город или замок).", Colors.Red));
+                return;
+            }
+
+            if (_selectedClan == null)
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Выберите клан для передачи.", Colors.Red));
+                return;
+            }
+
+            if (_selectedSettlement.Town == null)
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Деревни нельзя передавать напрямую.", Colors.Red));
+                return;
+            }
+
+            Hero receiver = _selectedClan.Leader;
+            if (receiver == null)
+            {
+                receiver = _selectedClan.Heroes.FirstOrDefault(h => h != null && h.IsAlive && !h.IsChild);
+            }
+
+            if (receiver == null)
+            {
+                InformationManager.DisplayMessage(new InformationMessage("У выбранного клана нет живого лидера или наследника.", Colors.Red));
+                return;
+            }
+
+            Settlement targetSettlement = _selectedSettlement;
+
+            ChangeOwnerOfSettlementAction.ApplyByDefault(receiver, targetSettlement);
+
+            InformationManager.DisplayMessage(new InformationMessage(
+                $"Поселение {targetSettlement.Name} передано клану {ClanOptionVM.GetClanLabel(_selectedClan)} (глава: {receiver.Name})", Colors.Green));
+
+            RefreshSettlements(false);
+        }
+    }
+
     public class WandererRecruiterVM : ItemVM
     {
         private string _searchText = "";
@@ -663,7 +1067,6 @@ namespace CrownCheat
         }
     }
 
-    // Базовый класс для ползунков поселений (0..MaxValue) в стиле Kandro
     public abstract class SettlementSliderBaseVM : ItemVM
     {
         protected readonly string SettingKey;
@@ -1685,6 +2088,11 @@ namespace CrownCheat
                 _items.Add(new SettlementProsperityManagerVM());
                 _items.Add(new SettlementMilitiaManagerVM());
                 _items.Add(new SettlementTaxManagerVM());
+            }
+            else if (tab.Name == "Королевство")
+            {
+                _items.Add(new HeaderVM("Поселения"));
+                _items.Add(new SettlementTransferVM());
             }
             else if (tab.Name == "Окружение")
             {

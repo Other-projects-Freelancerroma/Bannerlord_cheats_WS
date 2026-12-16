@@ -107,6 +107,198 @@
 																			</Children>
 																		</Widget>
 
+																		<!-- БЛОК: Передача поселений -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsSettlementTransfer">
+																			<Children>
+																				<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																					<Children>
+																						<!-- Строка 1: Выбор поселения -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Поселение" DoNotAcceptEvents="true" />
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center"
+																											  Brush="SPOptions.Dropdown.Center" Command.Click="ExecuteToggleSettlementDropdown" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="15" MarginRight="85" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@SelectedSettlementName" />
+																										<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="75" HorizontalAlignment="Right" MarginRight="15" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Right" Brush.FontSize="18" Text="@SettlementCountText" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 2: Поиск поселения (ниже выбора) -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="50">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="22" Text="Поиск поселения" DoNotAcceptEvents="true" />
+
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#1A120AFF">
+																									<Children>
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+																										<EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10" VerticalAlignment="Center" Brush="SPOptions.EditBox.Text" Text="@SearchText" MaxLength="50" Brush.TextHorizontalAlignment="Left" />
+																									</Children>
+																								</Widget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 3: Выпадающий список поселений -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsSettlementDropdownOpen">
+																							<Children>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="300" MarginLeft="220" MarginTop="5">
+																									<Children>
+																										<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#1A120AFF" DoNotAcceptEvents="true" />
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+
+																										<ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="false" ClipRect="SettlementDropClipRect" InnerPanel="SettlementDropClipRect\SettlementDropList" VerticalScrollbar="..\SettlementDropScrollbar">
+																											<Children>
+																												<Widget Id="SettlementDropClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+																													<Children>
+																														<ListPanel Id="SettlementDropList" DataSource="{SettlementOptions}" WidthSizePolicy="StretchToParent" MarginBottom="30" MarginRight="12" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																															<ItemTemplate>
+																																<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteSelect" UpdateChildrenStates="true">
+																																	<Children>
+																																		<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="30" Brush="Popup.Button.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@Name" />
+																																	</Children>
+																																</ButtonWidget>
+																															</ItemTemplate>
+																														</ListPanel>
+																													</Children>
+																												</Widget>
+																											</Children>
+																										</ScrollablePanel>
+
+																										<ScrollbarWidget Id="SettlementDropScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="8" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="4" AlignmentAxis="Vertical" Handle="SettlementDropScrollbarHandle" MaxValue="100" MinValue="0">
+																											<Children>
+																												<Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="4" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#5a4033FF" AlphaFactor="0.2" />
+																												<ImageWidget Id="SettlementDropScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="10" SuggestedWidth="8" HorizontalAlignment="Center" Brush="FaceGen.Scrollbar.Handle" />
+																											</Children>
+																										</ScrollbarWidget>
+																									</Children>
+																								</Widget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 4: Выбор королевства -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Королевство" DoNotAcceptEvents="true" />
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center"
+																											  Brush="SPOptions.Dropdown.Center" Command.Click="ExecuteToggleKingdomDropdown" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="15" MarginRight="85" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@SelectedKingdomName" />
+																										<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="75" HorizontalAlignment="Right" MarginRight="15" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Right" Brush.FontSize="18" Text="@KingdomCountText" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Выпадающий список королевств -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsKingdomDropdownOpen">
+																							<Children>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="300" MarginLeft="220" MarginTop="5">
+																									<Children>
+																										<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#1A120AFF" DoNotAcceptEvents="true" />
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+
+																										<ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="false" ClipRect="KingdomDropClipRect" InnerPanel="KingdomDropClipRect\KingdomDropList" VerticalScrollbar="..\KingdomDropScrollbar">
+																											<Children>
+																												<Widget Id="KingdomDropClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+																													<Children>
+																														<ListPanel Id="KingdomDropList" DataSource="{KingdomOptions}" WidthSizePolicy="StretchToParent" MarginBottom="30" MarginRight="12" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																															<ItemTemplate>
+																																<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteSelect" UpdateChildrenStates="true">
+																																	<Children>
+																																		<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="30" Brush="Popup.Button.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@Name" />
+																																	</Children>
+																																</ButtonWidget>
+																															</ItemTemplate>
+																														</ListPanel>
+																													</Children>
+																												</Widget>
+																											</Children>
+																										</ScrollablePanel>
+
+																										<ScrollbarWidget Id="KingdomDropScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="8" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="4" AlignmentAxis="Vertical" Handle="KingdomDropScrollbarHandle" MaxValue="100" MinValue="0">
+																											<Children>
+																												<Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="4" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#5a4033FF" AlphaFactor="0.2" />
+																												<ImageWidget Id="KingdomDropScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="10" SuggestedWidth="8" HorizontalAlignment="Center" Brush="FaceGen.Scrollbar.Handle" />
+																											</Children>
+																										</ScrollbarWidget>
+																									</Children>
+																								</Widget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 5: Выбор клана -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Клан" DoNotAcceptEvents="true" />
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center"
+																											  Brush="SPOptions.Dropdown.Center" Command.Click="ExecuteToggleClanDropdown" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="15" MarginRight="85" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@SelectedClanName" />
+																										<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="75" HorizontalAlignment="Right" MarginRight="15" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Right" Brush.FontSize="18" Text="@ClanCountText" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Выпадающий список кланов -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsClanDropdownOpen">
+																							<Children>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="300" MarginLeft="220" MarginTop="5">
+																									<Children>
+																										<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#1A120AFF" DoNotAcceptEvents="true" />
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+
+																										<ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="false" ClipRect="ClanDropClipRect" InnerPanel="ClanDropClipRect\ClanDropList" VerticalScrollbar="..\ClanDropScrollbar">
+																											<Children>
+																												<Widget Id="ClanDropClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+																													<Children>
+																														<ListPanel Id="ClanDropList" DataSource="{ClanOptions}" WidthSizePolicy="StretchToParent" MarginBottom="30" MarginRight="12" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																															<ItemTemplate>
+																																<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteSelect" UpdateChildrenStates="true">
+																																	<Children>
+																																		<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="30" Brush="Popup.Button.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@Name" />
+																																	</Children>
+																																</ButtonWidget>
+																															</ItemTemplate>
+																														</ListPanel>
+																													</Children>
+																												</Widget>
+																											</Children>
+																										</ScrollablePanel>
+
+																										<ScrollbarWidget Id="ClanDropScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="8" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="4" AlignmentAxis="Vertical" Handle="ClanDropScrollbarHandle" MaxValue="100" MinValue="0">
+																											<Children>
+																												<Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="4" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#5a4033FF" AlphaFactor="0.2" />
+																												<ImageWidget Id="ClanDropScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="10" SuggestedWidth="8" HorizontalAlignment="Center" Brush="FaceGen.Scrollbar.Handle" />
+																											</Children>
+																										</ScrollbarWidget>
+																									</Children>
+																								</Widget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 6: Кнопка Передать -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" MarginTop="10">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Владение" DoNotAcceptEvents="true" />
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteTransferSettlement" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Передать" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+																					</Children>
+																				</ListPanel>
+																			</Children>
+																		</Widget>
+
 																		<!-- БЛОК: Найм спутников (странников) -->
 																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsWandererRecruiter">
 																			<Children>
