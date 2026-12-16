@@ -130,6 +130,7 @@
     <Compile Include="Logic\Models\CrownCheatAllianceModel.cs" />
     <Compile Include="Logic\Models\CrownCheatArmyManagementModel.cs" />
     <Compile Include="Logic\Models\CrownCheatBuildingConstructionModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatClanPoliticsModel.cs" />
     <Compile Include="Logic\Models\CrownCheatDiplomacyModel.cs" />
     <Compile Include="Logic\Models\CrownCheatFoodConsumptionModel.cs" />
     <Compile Include="Logic\Models\CrownCheatPartyHealingModel.cs" />
@@ -143,6 +144,7 @@
     <Compile Include="Logic\Models\CrownCheatSiegeEventModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSmithingModel.cs" />
     <Compile Include="Logic\Models\CrownCheatTargetScoreCalculatingModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatTradeAgreementModel.cs" />
     <Compile Include="Logic\Models\CrownCheatTroopSacrificeModel.cs" />
     <Compile Include="Logic\Models\CrownCheatVolunteerModel.cs" />
     <Compile Include="Settings\CheatSettings.cs" />

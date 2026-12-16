@@ -13,6 +13,7 @@ namespace CrownCheat
         protected override void OnSubModuleLoad()
         {
             base.OnSubModuleLoad();
+
             CheatSettings.Initialize();
         }
 
@@ -42,11 +43,11 @@ namespace CrownCheat
                 campaignStarter.AddModel(new CrownCheatSettlementMilitiaModel());
                 campaignStarter.AddModel(new CrownCheatSettlementTaxModel());
 
-                // Внутренняя политика
                 campaignStarter.AddModel(new CrownCheatDiplomacyModel());
-
-                // Управление армиями
                 campaignStarter.AddModel(new CrownCheatArmyManagementModel());
+                campaignStarter.AddModel(new CrownCheatAllianceModel());
+                campaignStarter.AddModel(new CrownCheatTradeAgreementModel());
+                campaignStarter.AddModel(new CrownCheatClanPoliticsModel());
 
                 campaignStarter.AddBehavior(new CrownCheatBehavior());
 
@@ -61,8 +62,7 @@ namespace CrownCheat
         {
             base.OnMissionBehaviorInitialize(mission);
 
-            mission.AddMissionBehavior(
-                new CrownCheatMissionBehavior());
+            mission.AddMissionBehavior(new CrownCheatMissionBehavior());
         }
 
         protected override void OnApplicationTick(float dt)
@@ -75,10 +75,14 @@ namespace CrownCheat
             if (Input.IsKeyPressed(InputKey.F11))
             {
                 if (CrownCheatUI.IsOpen)
+                {
                     CrownCheatUI.Close();
+                }
                 else if (ScreenManager.TopScreen is MapScreen ||
                          Mission.Current != null)
+                {
                     CrownCheatUI.Open();
+                }
             }
         }
     }
