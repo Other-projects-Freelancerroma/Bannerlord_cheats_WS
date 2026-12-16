@@ -127,7 +127,10 @@
     <Compile Include="Logic\Behaviors\CrownCheatBehavior.cs" />
     <Compile Include="Logic\Behaviors\CrownCheatMissionBehavior.cs" />
     <Compile Include="Logic\Models\CrownCheatAgentApplyDamageModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatAllianceModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatArmyManagementModel.cs" />
     <Compile Include="Logic\Models\CrownCheatBuildingConstructionModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatDiplomacyModel.cs" />
     <Compile Include="Logic\Models\CrownCheatFoodConsumptionModel.cs" />
     <Compile Include="Logic\Models\CrownCheatPartyHealingModel.cs" />
     <Compile Include="Logic\Models\CrownCheatPersuasionModel.cs" />

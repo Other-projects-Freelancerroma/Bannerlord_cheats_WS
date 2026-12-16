@@ -2091,6 +2091,9 @@ namespace CrownCheat
             }
             else if (tab.Name == "Королевство")
             {
+                _items.Add(new HeaderVM("Внутренняя политика"));
+                _items.Add(new OptionVM("Бесконечное влияние", "Политические предложения не требуют влияния.", "Kingdom_InfiniteInfluence"));
+
                 _items.Add(new HeaderVM("Поселения"));
                 _items.Add(new SettlementTransferVM());
             }

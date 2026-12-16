@@ -16,11 +16,14 @@ namespace CrownCheat
             CheatSettings.Initialize();
         }
 
-        protected override void OnGameStart(Game game, IGameStarter gameStarterObject)
+        protected override void OnGameStart(
+            Game game,
+            IGameStarter gameStarterObject)
         {
             base.OnGameStart(game, gameStarterObject);
 
-            if (game.GameType is Campaign && gameStarterObject is CampaignGameStarter campaignStarter)
+            if (game.GameType is Campaign &&
+                gameStarterObject is CampaignGameStarter campaignStarter)
             {
                 campaignStarter.AddModel(new CrownCheatAgentApplyDamageModel());
                 campaignStarter.AddModel(new CrownCheatPartyHealingModel());
@@ -39,28 +42,42 @@ namespace CrownCheat
                 campaignStarter.AddModel(new CrownCheatSettlementMilitiaModel());
                 campaignStarter.AddModel(new CrownCheatSettlementTaxModel());
 
+                // Внутренняя политика
+                campaignStarter.AddModel(new CrownCheatDiplomacyModel());
+
+                // Управление армиями
+                campaignStarter.AddModel(new CrownCheatArmyManagementModel());
+
                 campaignStarter.AddBehavior(new CrownCheatBehavior());
-                InformationManager.DisplayMessage(new InformationMessage("Crown Cheat: Нажмите F11 для открытия меню.", Colors.Green));
+
+                InformationManager.DisplayMessage(
+                    new InformationMessage(
+                        "Crown Cheat: Нажмите F11 для открытия меню.",
+                        Colors.Green));
             }
         }
 
         public override void OnMissionBehaviorInitialize(Mission mission)
         {
             base.OnMissionBehaviorInitialize(mission);
-            mission.AddMissionBehavior(new CrownCheatMissionBehavior());
+
+            mission.AddMissionBehavior(
+                new CrownCheatMissionBehavior());
         }
 
         protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
 
-            if (Campaign.Current == null) return;
+            if (Campaign.Current == null)
+                return;
 
             if (Input.IsKeyPressed(InputKey.F11))
             {
                 if (CrownCheatUI.IsOpen)
                     CrownCheatUI.Close();
-                else if (ScreenManager.TopScreen is MapScreen || Mission.Current != null)
+                else if (ScreenManager.TopScreen is MapScreen ||
+                         Mission.Current != null)
                     CrownCheatUI.Open();
             }
         }
