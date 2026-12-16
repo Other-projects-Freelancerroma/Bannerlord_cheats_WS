@@ -107,6 +107,96 @@
 																			</Children>
 																		</Widget>
 
+																		<!-- БЛОК: Найм спутников (странников) -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsWandererRecruiter">
+																			<Children>
+																				<ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																					<Children>
+																						<!-- Строка 1: Выбор странника -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Странник" DoNotAcceptEvents="true" />
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center"
+																											  Brush="SPOptions.Dropdown.Center" Command.Click="ExecuteToggleDropdown" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="15" MarginRight="85" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@SelectedWandererName" />
+																										<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="75" HorizontalAlignment="Right" MarginRight="15" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Right" Brush.FontSize="18" Text="@CountText" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка поиска -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="50">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="22" Text="Поиск" DoNotAcceptEvents="true" />
+
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="220" VerticalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#1A120AFF">
+																									<Children>
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+																										<EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10" VerticalAlignment="Center" Brush="SPOptions.EditBox.Text" Text="@SearchText" MaxLength="50" Brush.TextHorizontalAlignment="Left" />
+																									</Children>
+																								</Widget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Выпадающий список странников -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsDropdownOpen">
+																							<Children>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="350" SuggestedHeight="300" MarginLeft="220" MarginTop="5">
+																									<Children>
+																										<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#1A120AFF" DoNotAcceptEvents="true" />
+																										<BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Frame1Brush" DoNotAcceptEvents="true" />
+
+																										<ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="false" ClipRect="WandererDropClipRect" InnerPanel="WandererDropClipRect\WandererDropList" VerticalScrollbar="..\WandererDropScrollbar">
+																											<Children>
+																												<Widget Id="WandererDropClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+																													<Children>
+																														<ListPanel Id="WandererDropList" DataSource="{WandererOptions}" WidthSizePolicy="StretchToParent" MarginBottom="30" MarginRight="12" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+																															<ItemTemplate>
+																																<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Brush="Popup.Cancel.Button.NineGrid" Command.Click="ExecuteSelect" UpdateChildrenStates="true">
+																																	<Children>
+																																		<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="30" Brush="Popup.Button.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@Name" />
+																																	</Children>
+																																</ButtonWidget>
+																															</ItemTemplate>
+																														</ListPanel>
+																													</Children>
+																												</Widget>
+																											</Children>
+																										</ScrollablePanel>
+
+																										<ScrollbarWidget Id="WandererDropScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="8" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="4" AlignmentAxis="Vertical" Handle="WandererDropScrollbarHandle" MaxValue="100" MinValue="0">
+																											<Children>
+																												<Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="4" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#5a4033FF" AlphaFactor="0.2" />
+																												<ImageWidget Id="WandererDropScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="10" SuggestedWidth="8" HorizontalAlignment="Center" Brush="FaceGen.Scrollbar.Handle" />
+																											</Children>
+																										</ScrollbarWidget>
+																									</Children>
+																								</Widget>
+																							</Children>
+																						</Widget>
+
+																						<!-- Строка 2: Кнопка Нанять и счётчик спутников -->
+																						<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="68" MarginTop="15">
+																							<Children>
+																								<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="100" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="Наем" DoNotAcceptEvents="true" />
+
+																								<TextWidget WidthSizePolicy="CoverChildren" HorizontalAlignment="Left" PositionXOffset="110" VerticalAlignment="Center" Brush="SPOptions.Slider.Value.Text" Brush.FontSize="20" Text="@CompanionCountText" />
+
+																								<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteRecruitWanderer" UpdateChildrenStates="true">
+																									<Children>
+																										<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Нанять" />
+																									</Children>
+																								</ButtonWidget>
+																							</Children>
+																						</Widget>
+																					</Children>
+																				</ListPanel>
+																			</Children>
+																		</Widget>
+
 																		<!-- БЛОК: Найм войск -->
 																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsTroopRecruiter">
 																			<Children>
