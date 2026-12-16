@@ -91,6 +91,22 @@
 																			</Children>
 																		</Widget>
 
+																		<!-- БЛОК: Авторитет преступника -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" IsVisible="@IsCrimeManager">
+																			<Children>
+																				<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="210" MarginLeft="20" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="24" Text="@Name" DoNotAcceptEvents="true" />
+
+																				<TextWidget WidthSizePolicy="CoverChildren" HorizontalAlignment="Left" PositionXOffset="230" VerticalAlignment="Center" Brush="SPOptions.Slider.Value.Text" Brush.FontSize="20" Text="@CurrentCrimeText" />
+
+																				<ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="40" HorizontalAlignment="Left" PositionXOffset="590" VerticalAlignment="Center"
+																							  Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteClearCrime" UpdateChildrenStates="true">
+																					<Children>
+																						<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Brush.FontSize="18" Text="Убрать" />
+																					</Children>
+																				</ButtonWidget>
+																			</Children>
+																		</Widget>
+
 																		<!-- БЛОК: Найм войск -->
 																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@IsTroopRecruiter">
 																			<Children>
@@ -333,6 +349,108 @@
 																							Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint">
 																					<Children>
 																						<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="22" Text="Доп. безопасность в день" DoNotAcceptEvents="true" />
+																					</Children>
+																				</HintWidget>
+
+																				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" PositionXOffset="320" VerticalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+																					<Children>
+																						<SliderWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="42" VerticalAlignment="Center" DoNotUpdateHandleSize="true" Filler="Filler" Handle="SliderHandle" IsDiscrete="@IsDiscrete" MaxValueFloat="@Max" MinValueFloat="@Min" ValueFloat="@Value" UpdateValueContinuously="true">
+																							<Children>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="38" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_canvas" DoNotAcceptEvents="true" />
+																								<Widget Id="Filler" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="320" SuggestedHeight="35" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_fill" ClipContents="true">
+																									<Children>
+																										<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="320" SuggestedHeight="35" HorizontalAlignment="Left" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_fill" />
+																									</Children>
+																								</Widget>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="380" SuggestedHeight="65" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_frame" DoNotAcceptEvents="true" />
+																								<ImageWidget Id="SliderHandle" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="38" HorizontalAlignment="Left" VerticalAlignment="Center" Brush="SPOptions.Slider.Handle" />
+																							</Children>
+																						</SliderWidget>
+																						<BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="44" MarginLeft="15" VerticalAlignment="Center" Brush="SPOptions.Dropdown.Center">
+																							<Children>
+																								<EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8" VerticalAlignment="Center" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Center" RealText="@InputText" MaxLength="8" />
+																							</Children>
+																						</BrushWidget>
+																					</Children>
+																				</ListPanel>
+																			</Children>
+																		</Widget>
+
+																		<!-- БЛОК: Доп. благополучие в день (слайдер) -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" IsVisible="@IsSettlementProsperityManager">
+																			<Children>
+																				<HintWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="290" MarginLeft="20"
+																							Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint">
+																					<Children>
+																						<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="22" Text="Доп. благополучие в день" DoNotAcceptEvents="true" />
+																					</Children>
+																				</HintWidget>
+
+																				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" PositionXOffset="320" VerticalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+																					<Children>
+																						<SliderWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="42" VerticalAlignment="Center" DoNotUpdateHandleSize="true" Filler="Filler" Handle="SliderHandle" IsDiscrete="@IsDiscrete" MaxValueFloat="@Max" MinValueFloat="@Min" ValueFloat="@Value" UpdateValueContinuously="true">
+																							<Children>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="38" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_canvas" DoNotAcceptEvents="true" />
+																								<Widget Id="Filler" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="320" SuggestedHeight="35" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_fill" ClipContents="true">
+																									<Children>
+																										<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="320" SuggestedHeight="35" HorizontalAlignment="Left" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_fill" />
+																									</Children>
+																								</Widget>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="380" SuggestedHeight="65" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_frame" DoNotAcceptEvents="true" />
+																								<ImageWidget Id="SliderHandle" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="38" HorizontalAlignment="Left" VerticalAlignment="Center" Brush="SPOptions.Slider.Handle" />
+																							</Children>
+																						</SliderWidget>
+																						<BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="44" MarginLeft="15" VerticalAlignment="Center" Brush="SPOptions.Dropdown.Center">
+																							<Children>
+																								<EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8" VerticalAlignment="Center" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Center" RealText="@InputText" MaxLength="8" />
+																							</Children>
+																						</BrushWidget>
+																					</Children>
+																				</ListPanel>
+																			</Children>
+																		</Widget>
+
+																		<!-- БЛОК: Доп. ополчение в день (слайдер) -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" IsVisible="@IsSettlementMilitiaManager">
+																			<Children>
+																				<HintWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="290" MarginLeft="20"
+																							Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint">
+																					<Children>
+																						<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="22" Text="Доп. ополчение в день" DoNotAcceptEvents="true" />
+																					</Children>
+																				</HintWidget>
+
+																				<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" PositionXOffset="320" VerticalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+																					<Children>
+																						<SliderWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="42" VerticalAlignment="Center" DoNotUpdateHandleSize="true" Filler="Filler" Handle="SliderHandle" IsDiscrete="@IsDiscrete" MaxValueFloat="@Max" MinValueFloat="@Min" ValueFloat="@Value" UpdateValueContinuously="true">
+																							<Children>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="38" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_canvas" DoNotAcceptEvents="true" />
+																								<Widget Id="Filler" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="320" SuggestedHeight="35" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_fill" ClipContents="true">
+																									<Children>
+																										<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="320" SuggestedHeight="35" HorizontalAlignment="Left" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_fill" />
+																									</Children>
+																								</Widget>
+																								<Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="380" SuggestedHeight="65" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPOptions\standart_slider_frame" DoNotAcceptEvents="true" />
+																								<ImageWidget Id="SliderHandle" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="38" HorizontalAlignment="Left" VerticalAlignment="Center" Brush="SPOptions.Slider.Handle" />
+																							</Children>
+																						</SliderWidget>
+																						<BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="44" MarginLeft="15" VerticalAlignment="Center" Brush="SPOptions.Dropdown.Center">
+																							<Children>
+																								<EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8" VerticalAlignment="Center" Brush="SPOptions.Slider.Value.Text" Brush.TextHorizontalAlignment="Center" RealText="@InputText" MaxLength="8" />
+																							</Children>
+																						</BrushWidget>
+																					</Children>
+																				</ListPanel>
+																			</Children>
+																		</Widget>
+
+																		<!-- БЛОК: Множитель налогов (слайдер) -->
+																		<Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" IsVisible="@IsSettlementTaxManager">
+																			<Children>
+																				<HintWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="290" MarginLeft="20"
+																							Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint">
+																					<Children>
+																						<TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.OptionName.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="22" Text="Множитель налогов" DoNotAcceptEvents="true" />
 																					</Children>
 																				</HintWidget>
 

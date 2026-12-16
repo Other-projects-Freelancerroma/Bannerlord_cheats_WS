@@ -136,6 +136,7 @@
     <Compile Include="Logic\Models\CrownCheatSettlementMilitiaModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSettlementProsperityModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSettlementSecurityModel.cs" />
+    <Compile Include="Logic\Models\CrownCheatSettlementTaxModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSiegeEventModel.cs" />
     <Compile Include="Logic\Models\CrownCheatSmithingModel.cs" />
     <Compile Include="Logic\Models\CrownCheatTargetScoreCalculatingModel.cs" />

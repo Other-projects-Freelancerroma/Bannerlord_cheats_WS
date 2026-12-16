@@ -41,7 +41,9 @@ namespace CrownCheat
                     "Clan_CaravansSafe=false\n" +
                     "Clan_PartiesSafe=false\n" +
                     "Clan_VillagesSafe=false\n" +
-                    "Global_AlwaysPersuade=false\n"
+                    "Global_AlwaysPersuade=false\n" +
+                    "Global_NoRelationLoss=false\n" +
+                    "Global_NoCrime=false\n"
                 );
             }
             LoadSettings();

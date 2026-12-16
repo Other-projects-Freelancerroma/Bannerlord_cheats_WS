@@ -1,7 +1,9 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
@@ -30,6 +32,33 @@ namespace CrownCheat
             CampaignEvents.OnCollectLootsItemsEvent.AddNonSerializedListener(this, OnCollectLootItems);
             CampaignEvents.TickEvent.AddNonSerializedListener(this, OnTick);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnDailyTick);
+            CampaignEvents.HeroRelationChanged.AddNonSerializedListener(this, OnHeroRelationChanged);
+            CampaignEvents.CrimeRatingChanged.AddNonSerializedListener(this, OnCrimeRatingChanged);
+        }
+
+        private void OnHeroRelationChanged(Hero hero, Hero other, int change, bool showNotification, ChangeRelationAction.ChangeRelationDetail detail, Hero originalHero, Hero originalOther)
+        {
+            if (!CheatSettings.Get("Global_NoRelationLoss") || change >= 0 || hero == null || other == null)
+            {
+                return;
+            }
+
+            if (hero != Hero.MainHero && other != Hero.MainHero)
+            {
+                return;
+            }
+
+            hero.SetPersonalRelation(other, CharacterRelationManager.GetHeroRelation(hero, other) - change);
+        }
+
+        private void OnCrimeRatingChanged(IFaction faction, float delta)
+        {
+            if (!CheatSettings.Get("Global_NoCrime") || delta <= 0f || faction == null)
+            {
+                return;
+            }
+
+            faction.MainHeroCrimeRating = Math.Max(0f, faction.MainHeroCrimeRating - delta);
         }
 
         private void OnDailyTick()

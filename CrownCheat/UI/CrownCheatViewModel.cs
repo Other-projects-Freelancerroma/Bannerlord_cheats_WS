@@ -50,13 +50,16 @@ namespace CrownCheat
         [DataSourceProperty] public virtual bool IsCompanionAgeManager => false;
         [DataSourceProperty] public virtual bool IsLordRelationManager => false;
         [DataSourceProperty] public virtual bool IsTroopRecruiter => false;
+        [DataSourceProperty] public virtual bool IsWandererRecruiter => false;
         [DataSourceProperty] public virtual bool IsBuildingSpeedManager => false;
         [DataSourceProperty] public virtual bool IsSettlementFoodManager => false;
         [DataSourceProperty] public virtual bool IsSettlementLoyaltyManager => false;
         [DataSourceProperty] public virtual bool IsSettlementSecurityManager => false;
         [DataSourceProperty] public virtual bool IsSettlementProsperityManager => false;
         [DataSourceProperty] public virtual bool IsSettlementMilitiaManager => false;
+        [DataSourceProperty] public virtual bool IsSettlementTaxManager => false;
         [DataSourceProperty] public virtual bool IsQuestManager => false;
+        [DataSourceProperty] public virtual bool IsCrimeManager => false;
         [DataSourceProperty] public virtual bool IsEnabled => true;
         [DataSourceProperty] public virtual bool IsToggle => false;
         [DataSourceProperty] public virtual string SelectorLabel => "Член клана";
@@ -182,6 +185,64 @@ namespace CrownCheat
         }
     }
 
+    // Управление авторитетом преступника
+    public class CrimeManagerVM : ItemVM
+    {
+        private string _currentCrimeText = "(Текущее: 0)";
+
+        [DataSourceProperty]
+        public string CurrentCrimeText
+        {
+            get => _currentCrimeText;
+            set { if (_currentCrimeText != value) { _currentCrimeText = value; OnPropertyChanged(nameof(CurrentCrimeText)); } }
+        }
+
+        [DataSourceProperty] public override bool IsCrimeManager => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public CrimeManagerVM()
+        {
+            _name = "Авторитет преступника";
+            UpdateCrimeText();
+        }
+
+        public static IEnumerable<IFaction> CrimeFactions()
+        {
+            return Kingdom.All.Cast<IFaction>()
+                .Concat(Clan.NonBanditFactions)
+                .Where(f => f.MainHeroCrimeRating > 0f);
+        }
+
+        public static string CrimeInfo()
+        {
+            return CrimeFactions().Sum(f => f.MainHeroCrimeRating).ToString("0");
+        }
+
+        public void UpdateCrimeText()
+        {
+            CurrentCrimeText = $"(Текущее: {CrimeInfo()})";
+        }
+
+        public void ExecuteClearCrime()
+        {
+            var factions = CrimeFactions().ToList();
+            if (factions.Count == 0)
+            {
+                InformationManager.DisplayMessage(new InformationMessage("У вас нет авторитета преступника.", Colors.Yellow));
+                UpdateCrimeText();
+                return;
+            }
+
+            foreach (var faction in factions)
+            {
+                ChangeCrimeRatingAction.Apply(faction, -faction.MainHeroCrimeRating, false);
+            }
+
+            UpdateCrimeText();
+            InformationManager.DisplayMessage(new InformationMessage($"Авторитет преступника сброшен у {factions.Count} фракций.", Colors.Green));
+        }
+    }
+
     public class HeroOptionVM : ViewModel
     {
         public Hero Hero { get; }
@@ -228,6 +289,192 @@ namespace CrownCheat
         }
 
         public void ExecuteSelect() => _onSelect(this);
+    }
+
+    // НОВОЕ: Найм странников (спутников) по образцу Kandro + поиск как в LordRelationManagerVM
+    public class WandererRecruiterVM : ItemVM
+    {
+        private string _searchText = "";
+        private string _selectedWandererName = "Выберите странника";
+        private string _countText = "0 / 0";
+        private string _companionCountText = "0 / 0";
+        private bool _isDropdownOpen;
+        private Hero _selectedWanderer;
+        private List<Hero> _allWanderers = new List<Hero>();
+
+        [DataSourceProperty]
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                if (_searchText != value)
+                {
+                    _searchText = value ?? "";
+                    OnPropertyChanged(nameof(SearchText));
+                    RefreshWanderers(true);
+                }
+            }
+        }
+
+        [DataSourceProperty] public string SelectedWandererName { get => _selectedWandererName; set { if (_selectedWandererName != value) { _selectedWandererName = value; OnPropertyChanged(nameof(SelectedWandererName)); } } }
+        [DataSourceProperty] public string CountText { get => _countText; set { if (_countText != value) { _countText = value; OnPropertyChanged(nameof(CountText)); } } }
+        [DataSourceProperty] public string CompanionCountText { get => _companionCountText; set { if (_companionCountText != value) { _companionCountText = value; OnPropertyChanged(nameof(CompanionCountText)); } } }
+        [DataSourceProperty] public bool IsDropdownOpen { get => _isDropdownOpen; set { if (_isDropdownOpen != value) { _isDropdownOpen = value; OnPropertyChanged(nameof(IsDropdownOpen)); } } }
+
+        [DataSourceProperty] public MBBindingList<HeroOptionVM> WandererOptions { get; set; }
+
+        [DataSourceProperty] public override bool IsWandererRecruiter => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        public WandererRecruiterVM()
+        {
+            _name = "Найм спутников";
+            WandererOptions = new MBBindingList<HeroOptionVM>();
+            RefreshWanderers(false);
+            UpdateCompanionInfo();
+        }
+
+        private static string GetWandererLabel(Hero hero)
+        {
+            if (hero == null) return "";
+            string name = hero.Name?.ToString() ?? "";
+            if (hero.CurrentSettlement != null && hero.CurrentSettlement.Name != null)
+                return $"{name} ({hero.CurrentSettlement.Name})";
+            return name;
+        }
+
+        private static IEnumerable<Hero> GetFreeWanderers()
+        {
+            return Hero.AllAliveHeroes
+                .Where(h => h != null
+                            && h.IsWanderer
+                            && h.CompanionOf == null
+                            && h.Clan == null
+                            && !h.IsPrisoner
+                            && h.IsActive
+                            && h.PartyBelongedTo == null)
+                .OrderBy(h => h.Name.ToString());
+        }
+
+        public void UpdateCompanionInfo()
+        {
+            if (Clan.PlayerClan != null && Campaign.Current?.Models?.ClanTierModel != null)
+            {
+                int count = Clan.PlayerClan.Companions.Count;
+                int limit = Campaign.Current.Models.ClanTierModel.GetCompanionLimit(Clan.PlayerClan);
+                CompanionCountText = $"{count} / {limit}";
+            }
+            else
+            {
+                CompanionCountText = "0 / 0";
+            }
+        }
+
+        public void RefreshWanderers(bool openDropdown)
+        {
+            if (Campaign.Current == null || Hero.MainHero == null || Clan.PlayerClan == null) return;
+
+            _allWanderers = GetFreeWanderers().ToList();
+
+            IEnumerable<Hero> filtered = _allWanderers;
+            string query = _searchText?.Trim();
+            if (!string.IsNullOrEmpty(query))
+            {
+                filtered = filtered.Where(h => GetWandererLabel(h).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+
+            var list = filtered.ToList();
+
+            WandererOptions.Clear();
+            foreach (var h in list)
+            {
+                WandererOptions.Add(new HeroOptionVM(h, OnSelectWanderer, GetWandererLabel(h)));
+            }
+
+            if (_selectedWanderer == null || !list.Contains(_selectedWanderer))
+            {
+                _selectedWanderer = list.FirstOrDefault();
+            }
+
+            UpdateDisplay(list);
+            UpdateCompanionInfo();
+
+            if (openDropdown && list.Count > 0)
+            {
+                IsDropdownOpen = true;
+            }
+        }
+
+        private void UpdateDisplay(List<Hero> currentList)
+        {
+            if (_selectedWanderer != null)
+            {
+                SelectedWandererName = GetWandererLabel(_selectedWanderer);
+                int idx = -1;
+                for (int i = 0; i < currentList.Count; i++)
+                {
+                    if (currentList[i] == _selectedWanderer) { idx = i; break; }
+                }
+                CountText = $"{(idx >= 0 ? idx + 1 : 0)} / {currentList.Count}";
+            }
+            else
+            {
+                SelectedWandererName = _allWanderers.Count == 0 ? "Нет свободных странников" : "Не найдено";
+                CountText = $"0 / {currentList.Count}";
+            }
+        }
+
+        private void OnSelectWanderer(HeroOptionVM opt)
+        {
+            _selectedWanderer = opt.Hero;
+            IsDropdownOpen = false;
+
+            var list = WandererOptions.Select(x => x.Hero).ToList();
+            UpdateDisplay(list);
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void ExecuteToggleDropdown()
+        {
+            if (!IsDropdownOpen)
+            {
+                RefreshWanderers(true);
+            }
+            else
+            {
+                IsDropdownOpen = false;
+            }
+            OnPropertyChanged(nameof(IsDropdownOpen));
+        }
+
+        public void ExecuteRecruitWanderer()
+        {
+            if (_selectedWanderer == null)
+            {
+                InformationManager.DisplayMessage(new InformationMessage("Выберите странника для найма.", Colors.Red));
+                return;
+            }
+
+            if (Clan.PlayerClan == null || MobileParty.MainParty == null)
+                return;
+
+            Hero hired = _selectedWanderer;
+
+            if (hired.CurrentSettlement != null)
+            {
+                LeaveSettlementAction.ApplyForCharacterOnly(hired);
+            }
+
+            hired.SetHasMet();
+            AddCompanionAction.Apply(Clan.PlayerClan, hired);
+            AddHeroToPartyAction.Apply(hired, MobileParty.MainParty, false);
+
+            InformationManager.DisplayMessage(new InformationMessage($"Странник {hired.Name} нанят.", Colors.Green));
+
+            _selectedWanderer = null;
+            RefreshWanderers(false);
+        }
     }
 
     public class TroopRecruiterVM : ItemVM
@@ -633,6 +880,32 @@ namespace CrownCheat
             "• 0 — отключено (нативное ополчение)\n" +
             "• +10 — +10 ополчения в день\n" +
             "• +50 — максимум (+50 ополчения в день)";
+    }
+
+    public class SettlementTaxManagerVM : SettlementSliderBaseVM
+    {
+        public SettlementTaxManagerVM() : base(CrownCheatSettlementTaxModel.SettingKey, 50) { }
+
+        [DataSourceProperty] public override bool IsSettlementTaxManager => true;
+        [DataSourceProperty] public override bool IsOption => true;
+
+        [DataSourceProperty]
+        public override string StatusText
+        {
+            get
+            {
+                int v = (int)Math.Round(Value);
+                return v <= 0 ? "Нативная" : $"x{v}";
+            }
+        }
+
+        [DataSourceProperty]
+        public override string HintText =>
+            "Множитель налогов с городов и деревень вашего клана:\n" +
+            "• 0 — нативная ставка (x1)\n" +
+            "• 2 — двойной налог (x2)\n" +
+            "• 50 — максимальный налог (x50)\n" +
+            "Умножает и доход городов, и доход привязанных к ним деревень.";
     }
 
     public abstract class ClanHeroManagerBaseVM : ItemVM
@@ -1378,6 +1651,9 @@ namespace CrownCheat
             }
             else if (tab.Name == "Отряд")
             {
+                _items.Add(new HeaderVM("Найм спутников"));
+                _items.Add(new WandererRecruiterVM());
+
                 _items.Add(new HeaderVM("Найм войск"));
                 _items.Add(new TroopRecruiterVM());
 
@@ -1408,11 +1684,15 @@ namespace CrownCheat
                 _items.Add(new SettlementSecurityManagerVM());
                 _items.Add(new SettlementProsperityManagerVM());
                 _items.Add(new SettlementMilitiaManagerVM());
+                _items.Add(new SettlementTaxManagerVM());
             }
             else if (tab.Name == "Окружение")
             {
                 _items.Add(new HeaderVM("Взаимодействия"));
+                _items.Add(new OptionVM("Без потери отношений", "Ничьи отношения с вами не ухудшаются, что бы вы ни делали, например грабя деревни или казня лордов.", "Global_NoRelationLoss"));
                 _items.Add(new OptionVM("Всегда убеждать", "Любые аргументы в диалогах и убеждениях всегда успешны.", "Global_AlwaysPersuade"));
+                _items.Add(new CrimeManagerVM());
+                _items.Add(new OptionVM("Без авторитета преступника", "Ваш авторитет преступника у всех королевств и кланов никогда не растет, что бы вы ни делали.", "Global_NoCrime"));
 
                 _items.Add(new HeaderVM("Отношения со знатными"));
                 _items.Add(new LordRelationManagerVM());
